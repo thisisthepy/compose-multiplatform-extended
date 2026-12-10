@@ -1,9 +1,11 @@
-# The Kotlin/Native desktop path without Compose: the Windows MSVC link step's unit tests on
-# Ubuntu, and the plain hello sample (no Compose in it) built and run on Linux, macOS and
-# Windows with the plugin from this branch. On Windows the sample is Kotlin/Native's mingwX64
-# output linked into an .exe by MSVC from the runner image, and a control proves the rewrite
-# of the MinGW objects is what makes it work. No paths filter: a skipped required check blocks
-# a merge. The inherited upstream workflows are left alone.
+# The Kotlin/Native desktop path: the Windows MSVC link step's unit tests on Ubuntu, and the
+# plain hello sample (no Compose in it) built and run on Linux, macOS and Windows with the
+# plugin from this branch. On Windows the sample is Kotlin/Native's mingwX64 output linked into
+# an .exe by MSVC from the runner image, and a control proves the rewrite of the MinGW objects
+# is what makes it work. Then the same link with Compose in the program: hello-compose, built
+# from the Compose this fork publishes on Maven Central, draws text off screen on Linux and on
+# Windows, where skiko's MSVC half (its msvc zip) is linked in too. No paths filter: a skipped
+# required check blocks a merge. The inherited upstream workflows are left alone.
 name: extended-kotlin-msvc
 
 on:
@@ -123,3 +125,63 @@ jobs:
             grep -E 'LNK[0-9]+' control-link.log | head -3 || true
             echo "the MSVC linker refused the unrewritten objects, as it should"
           fi
+
+  compose:
+    name: hello-compose (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x64, os: ubuntu-24.04, task: linkReleaseExecutableLinuxX64 }
+          - { name: windows-msvc, os: windows-latest, task: linkReleaseExecutableMingwX64 }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Plugin to the local repository
+        working-directory: gradle-plugins
+        run: ./gradlew --no-daemon --console=plain :kotlin-native-desktop:publishToMavenLocal -Pdeploy.version=0.1.0-extended-dev
+
+      # Compose and skiko come from Maven Central (1.13.0-rc01-ext.2), skiko's MSVC half included.
+      - name: Link hello-compose
+        working-directory: extended/native-desktop/hello-compose
+        run: ./gradlew --no-daemon --console=plain ${{ matrix.task }}
+
+      - name: Run it
+        working-directory: extended/native-desktop/hello-compose
+        run: |
+          set -euo pipefail
+          exe="$(find build/bin -type f \( -name '*.kexe' -o -name 'hello-compose.exe' \) | head -1)"
+          echo "running $exe"
+          "$exe" --self-check --png hello-compose.png | tee run.log
+          grep -q 'self-check ok' run.log
+
+      - name: Which DLLs the executable asks Windows for
+        if: runner.os == 'Windows'
+        working-directory: extended/native-desktop/hello-compose
+        run: |
+          set -euo pipefail
+          vswhere="/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe"
+          root="$("$vswhere" -latest -products '*' -property installationPath | tr -d '\r' | sed 's|\\|/|g')"
+          dumpbin="$(find "$root/VC/Tools/MSVC" -path '*/bin/Hostx64/x64/dumpbin.exe' | sort | tail -1)"
+          MSYS_NO_PATHCONV=1 "$dumpbin" /nologo /dependents build/bin/mingwX64/releaseExecutable/hello-compose.exe | tee dumpbin.log
+          # Skia is linked in: no skiko, MinGW or Visual C++ runtime DLL beside the executable.
+          ! grep -iE 'skiko|libstdc|libgcc|libwinpthread|vcruntime|msvcp' dumpbin.log
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hello-compose-${{ matrix.name }}
+          path: |
+            extended/native-desktop/hello-compose/hello-compose.png
+            extended/native-desktop/hello-compose/run.log
+            extended/native-desktop/hello-compose/dumpbin.log
+          if-no-files-found: ignore

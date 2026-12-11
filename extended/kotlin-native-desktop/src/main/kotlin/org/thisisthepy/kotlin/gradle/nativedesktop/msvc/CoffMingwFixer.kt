@@ -173,7 +173,7 @@ object CoffMingwFixer {
                 storage = buf.get(at + 18).toInt() and 0xFF
                 aux = buf.get(at + 19).toInt() and 0xFF
             } else {
-                sectionNumber = buf.getShort(at + 12).toInt()
+                sectionNumber = smallSectionNumber(buf, at)
                 storage = buf.get(at + 16).toInt() and 0xFF
                 aux = buf.get(at + 17).toInt() and 0xFF
             }
@@ -209,7 +209,7 @@ object CoffMingwFixer {
         var i = 0
         while (i < l.symbolCount) {
             val at = l.symbolTable + i * l.symbolSize
-            val section = if (big) buf.getInt(at + 12) else buf.getShort(at + 12).toInt()
+            val section = if (big) buf.getInt(at + 12) else smallSectionNumber(buf, at)
             val storage = buf.get(at + if (big) 18 else 16).toInt() and 0xFF
             val aux = buf.get(at + if (big) 19 else 17).toInt() and 0xFF
             if (storage == 3 && aux != 0 && section in 1..sections) out[section] = buf.get(at + l.symbolSize + 14).toInt() and 0xFF
@@ -222,7 +222,19 @@ object CoffMingwFixer {
     private fun symbolSection(buf: ByteBuffer, l: Layout, index: Int): Int {
         if (index < 0 || index >= l.symbolCount) return 0
         val at = l.symbolTable + index * l.symbolSize
-        return if (l.symbolSize == 20) buf.getInt(at + 12) else buf.getShort(at + 12).toInt()
+        return if (l.symbolSize == 20) buf.getInt(at + 12) else smallSectionNumber(buf, at)
+    }
+
+    /**
+     * The section number of the ordinary-layout symbol at [at]. The field is 16 bits and numbers
+     * sections up to 0xFEFF, so it is read unsigned: an object with more than 32767 sections
+     * (LLVM writes the big layout only past 65279) would otherwise have its upper sections read as
+     * negative and left alone, and MSVC's linker then stops at them with LNK1143. Only 0xFF00 and
+     * above are the special values (-1 absolute, -2 debug).
+     */
+    private fun smallSectionNumber(buf: ByteBuffer, at: Int): Int {
+        val raw = buf.getShort(at + 12).toInt() and 0xFFFF
+        return if (raw >= 0xFF00) raw.toShort().toInt() else raw
     }
 
     /** The relocations of section [section] (1-based), as (offset in the section, symbol index). */

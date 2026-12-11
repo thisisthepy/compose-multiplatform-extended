@@ -30,6 +30,11 @@ kotlin {
         executable {
             baseName = "hello-compose"
             entryPoint = "hellocompose.main"
+            // Skia on Linux finds fonts through fontconfig, and Kotlin/Native's sysroot does not
+            // carry it: link the host's copy (libfontconfig1-dev on Debian and Ubuntu).
+            if (target.name == "linuxX64") {
+                linkerOpts("-L/usr/lib/x86_64-linux-gnu", "-lfontconfig")
+            }
         }
     }
     sourceSets.nativeMain {

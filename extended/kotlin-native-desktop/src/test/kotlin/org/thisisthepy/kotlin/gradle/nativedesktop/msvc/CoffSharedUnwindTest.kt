@@ -88,4 +88,45 @@ class CoffSharedUnwindTest {
         assertEquals(1, buffer.getShort(aux + 12).toInt())
         assertEquals(5, archive[aux + 14].toInt())
     }
+
+    /**
+     * An ordinary-layout object with more than 32767 sections, as Kotlin/Native writes for a
+     * program with Compose in it: `.text$f` and its `.pdata$f` are numbered above 32767, where a
+     * signed read of the 16-bit section number goes negative.
+     */
+    @Test
+    fun `unwind data numbered above 32767 is still tied to its code`() {
+        val text = 0x90CA
+        val pdata = text + 1
+        val sections = pdata
+        val headers = 20 + sections * 40
+        val symbols = 4
+        val b = ByteBuffer.allocate(headers + symbols * 18 + 4).order(ByteOrder.LITTLE_ENDIAN)
+        b.putShort(0x8664.toShort()).putShort(sections.toShort()).putInt(0).putInt(headers).putInt(symbols).putShort(0).putShort(0)
+        fun header(name: String, flags: Int) {
+            name.padEnd(8, '\u0000').forEach { b.put(it.code.toByte()) }
+            b.putInt(0).putInt(0).putInt(0).putInt(0).putInt(0).putInt(0).putShort(0).putShort(0).putInt(flags)
+        }
+        repeat(text - 1) { header(".bss", 0xC0300080.toInt()) }
+        header(".text\$f", textFlags)
+        header(".pdata\$f", pdataFlags)
+        fun symbol(name: String, section: Int, selection: Int) {
+            name.padEnd(8, '\u0000').forEach { b.put(it.code.toByte()) }
+            b.putInt(0).putShort(section.toShort()).putShort(0).put(3).put(1)
+            b.putInt(0).putShort(0).putShort(0).putInt(0).putShort(0).put(selection.toByte()).put(0).put(0).put(0)
+        }
+        symbol(".text\$f", text, 1)
+        symbol(".pdata\$f", pdata, 2)
+        b.putInt(4)
+        val body = b.array()
+        val archive = archive(body)
+
+        val result = CoffMingwFixer.fixArchive(archive)
+
+        assertEquals(1, result.associativeUnwindSections)
+        val aux = 8 + 60 + headers + 3 * 18
+        val buffer = ByteBuffer.wrap(archive).order(ByteOrder.LITTLE_ENDIAN)
+        assertEquals(text, buffer.getShort(aux + 12).toInt() and 0xFFFF)
+        assertEquals(5, archive[aux + 14].toInt())
+    }
 }

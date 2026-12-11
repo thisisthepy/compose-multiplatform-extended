@@ -146,6 +146,10 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: fontconfig to link against
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libfontconfig1-dev
+
       - name: Plugin to the local repository
         working-directory: gradle-plugins
         run: ./gradlew --no-daemon --console=plain :kotlin-native-desktop:publishToMavenLocal -Pdeploy.version=0.1.0-extended-dev

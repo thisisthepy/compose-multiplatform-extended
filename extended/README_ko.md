@@ -31,16 +31,22 @@ AWT 없이 만들기 때문에 애플리케이션이 쓰지 않는 것은 실행
 
 ## 설치
 
-아직 공개 저장소에 없습니다. 플러그인을 로컬 Maven 저장소에 게시하고, `mavenLocal()` 을 Gradle Plugin Portal 보다 앞에 둡니다.
+아직 공개 저장소에 없습니다. core 포크의 Compose 를, 그다음 플러그인을 로컬 Maven 저장소에 게시하고,
+`mavenLocal()` 을 Gradle Plugin Portal 보다 앞에 둡니다.
 
 ```sh
+# compose-multiplatform-core-extended 의 extended 브랜치 체크아웃에서
+extended/compose/publish-local.sh desktop      # 또는 macosArm64, linuxX64, linuxArm64
+
+# 이 저장소에서
 cd gradle-plugins
 ./gradlew --no-daemon :compose:publishToMavenLocal \
-    -Pdeploy.version=1.11.1-extended-dev -Pcompose.version=1.11.1
+    -Pdeploy.version=1.13.0-rc01-ext.2-dev -Pcompose.version=1.13.0-rc01-ext.2
 ```
 
-`settings.gradle.kts` 와 `build.gradle.kts` 는 영어 README 의 Install 절과 같습니다. 플러그인은 당분간
-JetBrains 의 ID 를 그대로 씁니다. `org.thisisthepy.compose` 로 바꾸는 일은 계획입니다.
+`settings.gradle.kts` 와 `build.gradle.kts` 는 영어 README 의 Install 절과 같습니다. 플러그인 ID 는
+`org.thisisthepy.compose` 입니다. 이 포크 자신의 ID 라서 JetBrains 의 `org.jetbrains.compose` 옆에 두어도
+어느 쪽도 다른 쪽을 대신하지 않습니다.
 
 ## 출하하는 세 가지 방법
 
@@ -55,12 +61,11 @@ JetBrains 의 ID 를 그대로 씁니다. `org.thisisthepy.compose` 로 바꾸�
 
 ### 플러그인 ID
 
-지금 `extended` 에는 플러그인이 하나 있고, JetBrains 의 ID `org.jetbrains.compose` 를 그대로 씁니다
-(`gradle-plugins/compose/build.gradle.kts`). 위 세 출력과 명령줄 출력을 모두 이 플러그인이 맡습니다. 이 포크
-자신의 ID 둘은 계획이며, 어느 것도 아직 `extended` 에 없습니다.
+이 포크는 자신의 플러그인 ID 를 둘 가집니다. 소유자, 2026-10-05: Compose 애플리케이션용 하나, 명령줄
+프로그램용 하나.
 
-- **Compose 데스크톱**, `org.thisisthepy.compose`: Compose 창이 있는 애플리케이션. 위 세 출력을 모두 냅니다. 창이 있는 Kotlin/Native 앱은 패키징합니다. **상태: 계획.** [`chore/thisisthepy-coordinates`](https://github.com/thisisthepy/compose-multiplatform-extended/tree/chore/thisisthepy-coordinates) 브랜치에 있습니다([Gradle 플러그인](#gradle-플러그인) 참고).
-- **명령줄 프로그램용 Kotlin/Native 데스크톱**, `org.thisisthepy.kotlin.native.desktop`: Compose 도 창도 없습니다. **상태: 열림.** [#31](https://github.com/thisisthepy/compose-multiplatform-extended/pull/31) 에 있습니다. ID 는 Kotlin 빌드 도구의 이름 규칙을 따릅니다
+- **Compose 데스크톱**, `org.thisisthepy.compose` (`gradle-plugins/compose/build.gradle.kts`): Compose 창이 있는 애플리케이션. 위 세 출력을 모두 냅니다. 창이 있는 Kotlin/Native 앱은 패키징합니다. 명령줄 출력도 맡습니다([Gradle 플러그인](#gradle-플러그인) 참고).
+- **명령줄 프로그램용 Kotlin/Native 데스크톱**, `org.thisisthepy.kotlin.native.desktop`: Compose 도 창도 없습니다. **상태: 완료.** [#31](https://github.com/thisisthepy/compose-multiplatform-extended/pull/31) 부터 있습니다(`extended/kotlin-native-desktop`). ID 는 Kotlin 빌드 도구의 이름 규칙을 따릅니다
   (`org.jetbrains.kotlin.native.cocoapods` 는 `org.thisisthepy.kotlin.native.<feature>` 에 대응합니다). 소유자, 2026-10-05: [user] "두번째 플러그인은 패키지명 kotlin 빌드도구쪽이랑 맞춰".
 
 Kotlin/Native 앱 종류별 출력입니다. 소유자, 2026-10-05:
@@ -115,9 +120,12 @@ MSVC 링커가 받아들이도록 고쳐 씁니다. 그다음 MSVC 링커가 Ski
 MSVC 툴셋 v14.51 이상, `clang-cl`, Windows SDK 가 있는 Visual Studio Build Tools 를 설치합니다. Windows 의 GraalVM
 native image 도 같은 툴셋이 필요합니다(아래).
 
-Kotlin/Native 쪽은 **상태: 열림.** `mingwX64` 의 MSVC 링크 단계는 [#31](https://github.com/thisisthepy/compose-multiplatform-extended/pull/31) 에 있고,
-빌드를 시작할 때 도구를 찾아 하나라도 없으면 설치 방법을 알려 주며 멈추는 검사는 [#26](https://github.com/thisisthepy/compose-multiplatform-extended/pull/26)
-에 있습니다. 둘 다 아직 `extended` 에 없습니다.
+Kotlin/Native 쪽은 **상태: 완료.** [#31](https://github.com/thisisthepy/compose-multiplatform-extended/pull/31) 부터
+`org.thisisthepy.kotlin.native.desktop` 이 모든 `mingwX64` 실행 파일을 MSVC 로 링크하고, 빌드를 시작할 때 도구를 찾아
+하나라도 없으면 설치 방법을 알려 주며 멈추고, 라이브러리가 klib 옆에 게시한 MSVC 쪽(Skia 와 컴파일해 넣은 ICU 데이터를
+담은 mingwX64 용 skiko)을 함께 링크하므로 프로그램은 파일 하나입니다. `extended-kotlin-msvc` 워크플로가 Windows 에서
+프로그램을 링크해 실행하고, 코어 포크의 `extended-publish-local` 워크플로가 게시된 저장소만으로 Compose 프로그램을
+링크해 실행합니다.
 
 ### macOS 서명과 공증
 
@@ -139,9 +147,14 @@ Kotlin/Native `.app` 은 `signDistributableNative...` 가 서명합니다. `nati
 
 ### 요구 사항
 
-- **GraalVM: Liberica NIK 25 Full.** 이미지는 JDK 의 AWT 를 정적으로 링크하는데, 그럴 수 있는 것은
-  JDK 의 정적 아카이브를 함께 배포하는 배포판뿐입니다. 아카이브가 없으면 태스크가 이 이유를 말하고
-  멈춥니다. NIK 25.0.4.1 로 측정했습니다.
+- **GraalVM 은 windowing 에 따라 다릅니다.** `windowing = Awt` 는 Liberica NIK 25 Full 이 필요합니다.
+  이미지는 JDK 의 AWT 를 정적으로 링크하는데, 그럴 수 있는 것은 JDK 의 정적 아카이브를 함께 배포하는
+  배포판뿐입니다. 아카이브가 없으면 태스크가 이 이유를 말하고 멈춥니다. NIK 25.0.4.1 로 측정했습니다.
+  macOS 의 `windowing = AwtFree` 는 업스트림 GraalVM 25 (`graalvm-community-jdk-25`) 가 필요합니다.
+  AppKit 창은 프로세스의 첫 스레드에서 호출을 받으므로 `main` 이 그 스레드에서 돌아야 하는데, Liberica
+  NIK 는 macOS 에서 `-H:-RunMainInNewThread` 와 상관없이 `main` 을 새 스레드에서 돌립니다. 그렇게 빌드한
+  이미지는 첫 창 호출에서 멈추므로, 태스크는 빌드 전에 NIK 를 거부하고 어떤 GraalVM 을 쓰면 되는지
+  알려 줍니다. Linux 에서는 둘 다 됩니다.
 - **정적 skiko 아카이브.** compose-multiplatform-core-extended 의
   `extended/skiko/build-skiko-static-jvm.sh` 로 같은 시스템에서 빌드합니다. 단일 실행 파일은 Skia 를
   파일에서 불러올 수 없습니다.
@@ -186,7 +199,7 @@ dependencyResolutionManagement {
 plugins {
     kotlin("jvm") version "2.2.20"
     kotlin("plugin.compose") version "2.2.20"
-    id("org.jetbrains.compose") version "1.11.1-extended-dev"
+    id("org.thisisthepy.compose") version "1.13.0-rc01-ext.2-dev"
 }
 
 dependencies {
@@ -240,49 +253,95 @@ compose.desktop.application {
 
 ## Gradle 플러그인
 
-### 지금: org.jetbrains.compose
-
-`extended` 에서 플러그인은 JetBrains 의 ID 와 좌표를 그대로 씁니다. 그래서 Gradle Plugin Portal 보다
-로컬 Maven 저장소에서 먼저 가져와야 합니다 (위의 `settings.gradle.kts`).
-
-- 플러그인 ID: `org.jetbrains.compose` (`gradle-plugins/compose/build.gradle.kts`)
-- 아티팩트: `org.jetbrains.compose:compose-gradle-plugin`
-- 버전: `-Pdeploy.version` 으로 준 값입니다. `gradle-plugins/gradle.properties` 의 기본값은
-  `9999.0.0-SNAPSHOT` 입니다. probe 와 `hello` 예제는 `1.11.1-extended-dev` 를 씁니다.
-
-probe 워크플로와 같은 방법으로 로컬 저장소에 배포합니다.
-
-```sh
-cd gradle-plugins
-./gradlew --no-daemon :compose:publishToMavenLocal \
-    -Pdeploy.version=1.11.1-extended-dev -Pcompose.version=1.11.1
-```
-
-`-Pcompose.version` 은 플러그인의 별칭 (`compose.desktop.currentOs` 등) 이 가리키는 Compose
-버전입니다. core 포크는 기본으로 JetBrains 의 `org.jetbrains.compose.*` 그룹 아래 `1.11.1` 로 라이브러리를
-배포하므로, `1.11.1` 이면 그것을 가져옵니다. 사용하는 쪽은 다른 버전으로 배포할 수 있습니다. compose-rust 는
-자신이 바꾸는 데스크톱과 macOS 모듈을 `1.11.1001` 로, skiko-awt 를 `0.144.6.1` 로 배포하고, 그 버전을 이름으로
-요청합니다(core 포크의 [Maven 좌표](https://github.com/thisisthepy/compose-multiplatform-core-extended/blob/extended/extended/README_ko.md#maven-좌표) 참고).
-아직 공개 저장소에 올린 것은 없습니다.
-
-### 계획: org.thisisthepy.compose
-
-**상태: 계획.**
-[`chore/thisisthepy-coordinates`](https://github.com/thisisthepy/compose-multiplatform-extended/tree/chore/thisisthepy-coordinates)
-브랜치는 플러그인을 이 포크 자신의 이름으로 배포합니다. JetBrains 의 `org.jetbrains.compose` 옆에 두어도
-어느 한쪽이 다른 쪽을 대체하지 않게 하기 위해서입니다. 구현 클래스와 `compose { }` DSL 은 JetBrains 것
-그대로입니다.
+플러그인은 이 포크 자신의 이름으로 배포합니다. JetBrains 의 `org.jetbrains.compose` 옆에 두어도 어느 한쪽이
+다른 쪽을 대체하지 않게 하기 위해서입니다. 구현 클래스와 `compose { }` DSL 은 JetBrains 것 그대로라서,
+기존 빌드는 `plugins { }` 줄만 바꿉니다.
 
 - 플러그인 ID: `org.thisisthepy.compose` (마커
   `org.thisisthepy.compose:org.thisisthepy.compose.gradle.plugin`)
 - 아티팩트: `org.thisisthepy.compose:compose-gradle-plugin`
-- 버전: `<upstream version>-ext.<N>`. 예: `1.11.1-ext.1`. 로컬 빌드는 `-ext.<N>-dev`
-- 별칭은 compose-multiplatform-core-extended 의 `org.thisisthepy.compose.*` 라이브러리를 가리킵니다
+- 버전: `<upstream version>-ext.<N>`. 기본값은 `1.13.0-rc01-ext.2` 입니다(`gradle-plugins/gradle.properties`).
+  로컬 빌드는 `-ext.<N>-dev` 이고, probe 와 예제는 `1.13.0-rc01-ext.2-dev` 를 씁니다.
+- 별칭(`compose.desktop.currentOs`, `compose.foundation`, `compose.material3` 등)은
+  compose-multiplatform-core-extended 의 `org.thisisthepy.compose.*` 라이브러리를 `-Pcompose.version`
+  과 `-Pcompose.material3.version`(`1.13.0-rc01-ext.2`)으로 가리킵니다.
+  `compose("org.jetbrains.compose.ui:ui")` 도 포크의 좌표로 바뀝니다.
+- components 와 Compose HTML 은 JetBrains 것을 업스트림 버전(`1.11.1`)으로 씁니다. core 포크가
+  빌드하지 않기 때문입니다.
 
-이 변경이 들어오면 `plugins { }` 줄은 다음과 같아집니다.
+```sh
+cd gradle-plugins
+./gradlew --no-daemon :compose:publishToMavenLocal \
+    -Pdeploy.version=1.13.0-rc01-ext.2-dev -Pcompose.version=1.13.0-rc01-ext.2
+```
 
 ```kotlin
 plugins {
-    id("org.thisisthepy.compose") version "1.11.1-ext.1-dev"
+    id("org.thisisthepy.compose") version "1.13.0-rc01-ext.2-dev"
 }
 ```
+
+별칭이 가리키는 라이브러리는 아직 공개 저장소에 없습니다. 먼저 core 포크에서 배포합니다
+(`extended/compose/publish-local.sh`, core 포크의
+[Maven 좌표](https://github.com/thisisthepy/compose-multiplatform-core-extended/blob/extended/extended/README_ko.md#maven-좌표) 참고).
+
+## GitHub Packages 의 개발 빌드
+
+`extended` 에 병합할 때마다 플러그인과 그 마커, 함께 있는 라이브러리를 GitHub Packages 에
+`<deploy.version>-dev.<commit>.<core commit>` 으로 배포합니다. 앞은 이 저장소 병합 커밋의 앞 열
+글자이고, 뒤는 플러그인의 별칭이 가리키는 core 포크 개발 빌드의 커밋입니다(예:
+`1.13.0-rc01-ext.2-dev.0123456789.abcdef0123`). 그 core 빌드는 플러그인을 빌드할 때 core 포크가 가장 최근에
+성공한 개발 배포이고, core 포크의 개발 배포도 끝날 때마다 자기를 가리키는 플러그인 개발 빌드를
+시작합니다. 그래서 플러그인 개발 빌드는 늘 GitHub Packages 에 있는 Compose 라이브러리를 가리킵니다.
+`.github/workflows/extended-publish.yml` 이 이 일을 하며, 올리기 전에 빌드를 검사합니다. 접미사 없는 포크
+버전이 없는지, 모든 플러그인 ID 를 빌드만으로 적용할 수 있는지, 플러그인 안에 담긴 버전이 맞는지 봅니다.
+서명은 하지 않습니다.
+
+저장소는 `https://maven.pkg.github.com/thisisthepy/compose-multiplatform-extended` 이고, 라이브러리는
+`https://maven.pkg.github.com/thisisthepy/compose-multiplatform-core-extended` 에 있습니다. GitHub
+Packages 는 공개 패키지라도 Maven 다운로드마다 인증을 요구합니다. 배포한 저장소의 워크플로에서는
+`packages: read` 를 준 `GITHUB_TOKEN` 으로 됩니다. 다른 저장소의 워크플로를 포함해 그 밖의 곳에서는
+`read:packages` 범위의 개인 액세스 토큰(classic)을 씁니다. Maven 레지스트리에는 다른 저장소의
+`GITHUB_TOKEN` 을 들여보내는 패키지별 접근 설정이 없기 때문입니다.
+
+```kotlin
+// settings.gradle.kts
+// pluginManagement 은 스크립트의 나머지보다 먼저 평가되므로, 블록마다 저장소를 전부 적습니다.
+pluginManagement {
+    repositories {
+        maven("https://maven.pkg.github.com/thisisthepy/compose-multiplatform-extended") {
+            credentials {
+                username = providers.environmentVariable("GITHUB_ACTOR").orNull ?: "token"
+                password = providers.environmentVariable("GITHUB_PACKAGES_TOKEN").get()
+            }
+            content { includeGroupByRegex("org\\.thisisthepy(\\..*)?") }
+        }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+dependencyResolutionManagement {
+    repositories {
+        maven("https://maven.pkg.github.com/thisisthepy/compose-multiplatform-core-extended") {
+            credentials {
+                username = providers.environmentVariable("GITHUB_ACTOR").orNull ?: "token"
+                password = providers.environmentVariable("GITHUB_PACKAGES_TOKEN").get()
+            }
+            content { includeGroupByRegex("org\\.thisisthepy(\\..*)?") }
+        }
+        mavenCentral()
+        google()
+    }
+}
+```
+
+```kotlin
+// build.gradle.kts
+plugins {
+    id("org.thisisthepy.compose") version "1.13.0-rc01-ext.2-dev.<commit>.<core commit>"
+}
+```
+
+원하는 core 빌드를 가리키는 플러그인 개발 빌드가 아직 없다면, 별칭 대신 라이브러리를 명시적인
+`-dev.<core commit>` 좌표(`org.thisisthepy.compose.foundation:foundation:1.13.0-rc01-ext.2-dev.<core commit>`)
+로 지정하고, 포크 라이브러리를 모두 같은 core 커밋으로 맞춥니다.

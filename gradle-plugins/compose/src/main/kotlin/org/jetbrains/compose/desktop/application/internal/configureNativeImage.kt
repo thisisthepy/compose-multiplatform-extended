@@ -13,7 +13,11 @@ import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.Exec
 import org.gradle.api.tasks.Sync
 import org.jetbrains.compose.desktop.application.dsl.ApplicationOutput
+import org.jetbrains.compose.desktop.application.dsl.ApplicationWindowing
 import org.jetbrains.compose.desktop.application.tasks.AbstractNativeImageTask
+import org.jetbrains.compose.desktop.application.tasks.CheckNativeImageNoAwtTask
+import org.jetbrains.compose.internal.utils.OS
+import org.jetbrains.compose.internal.utils.currentOS
 import java.io.File
 
 /**
@@ -67,6 +71,22 @@ internal fun JvmApplicationContext.configureNativeImage() {
             if (output == ApplicationOutput.NativeImage && settings.besideExecutableSpecs.isNotEmpty()) stageTask.name else output.packageTask
         })
     }
+
+    // An AwtFree image is checked once it is linked: a symbol or library name of AWT in the
+    // executable, or an AWT library beside it, fails the build. The type check runs inside
+    // native-image itself.
+    val checkNoAwt = tasks.register<CheckNativeImageNoAwtTask>(taskNameAction = "check", taskNameObject = "nativeImageNoAwt") {
+        description = "Fails when the native image executable still refers to AWT."
+        onlyIf { app.windowing.get() == ApplicationWindowing.AwtFree }
+        executable.set(
+            packageTask.flatMap { image ->
+                image.imageName.zip(image.destinationDir) { name, dir ->
+                    dir.file(if (currentOS == OS.Windows) "$name.exe" else name)
+                }
+            }
+        )
+    }
+    packageTask.configure { it.finalizedBy(checkNoAwt) }
 
     // The application run on GraalVM's JVM with the tracing agent, writing the reachability
     // metadata the image is built from. The agent writes on a clean exit, so the application

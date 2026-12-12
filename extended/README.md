@@ -50,13 +50,17 @@ nothing in the executable that the application does not use.
 
 ## Install
 
-The fork is not on a public repository yet. Publish the plugin to your local Maven repository
-and put `mavenLocal()` ahead of the Gradle Plugin Portal:
+The fork is not on a public repository yet. Publish the core fork's Compose and then the plugin
+to your local Maven repository, and put `mavenLocal()` ahead of the Gradle Plugin Portal:
 
 ```sh
+# in a checkout of compose-multiplatform-core-extended, branch extended
+extended/compose/publish-local.sh desktop      # or macosArm64, linuxX64, linuxArm64
+
+# in this repository
 cd gradle-plugins
 ./gradlew --no-daemon :compose:publishToMavenLocal \
-    -Pdeploy.version=1.11.1-extended-dev -Pcompose.version=1.11.1
+    -Pdeploy.version=1.13.0-rc01-ext.2-dev -Pcompose.version=1.13.0-rc01-ext.2
 ```
 
 ```kotlin
@@ -74,12 +78,12 @@ dependencyResolutionManagement {
 plugins {
     kotlin("jvm") version "2.2.20"
     kotlin("plugin.compose") version "2.2.20"
-    id("org.jetbrains.compose") version "1.11.1-extended-dev"
+    id("org.thisisthepy.compose") version "1.13.0-rc01-ext.2-dev"
 }
 ```
 
-The plugin keeps JetBrains' ID for now. A rename to `org.thisisthepy.compose` is planned, see
-[The Gradle plugin](#the-gradle-plugin).
+The plugin has this fork's own ID, so it sits beside JetBrains' `org.jetbrains.compose` without
+either replacing the other. See [The Gradle plugin](#the-gradle-plugin).
 
 ## The three ways to ship
 
@@ -107,17 +111,16 @@ compose.desktop.application {
 
 ### Plugin IDs
 
-On `extended` today there is one plugin, and it keeps JetBrains' ID: `org.jetbrains.compose`
-(`gradle-plugins/compose/build.gradle.kts`). It handles all three outputs above, and the command
-line outputs too. Two IDs of this fork's own are planned, and neither is on `extended` yet:
+This fork has two plugin IDs of its own. Owner, 2026-10-05: one for Compose applications and one
+for command line programs.
 
-- **Compose desktop**, `org.thisisthepy.compose`: applications with a Compose window, in all
-  three outputs above. A Kotlin/Native window app is packaged. **Status: planned**, on the branch
-  [`chore/thisisthepy-coordinates`](https://github.com/thisisthepy/compose-multiplatform-extended/tree/chore/thisisthepy-coordinates)
-  (see [The Gradle plugin](#the-gradle-plugin)).
+- **Compose desktop**, `org.thisisthepy.compose` (`gradle-plugins/compose/build.gradle.kts`):
+  applications with a Compose window, in all three outputs above. A Kotlin/Native window app is
+  packaged. It handles the command line outputs too. See [The Gradle plugin](#the-gradle-plugin).
 - **Kotlin/Native desktop for command line programs**, `org.thisisthepy.kotlin.native.desktop`:
-  no Compose and no window. **Status: open**, in
-  [#31](https://github.com/thisisthepy/compose-multiplatform-extended/pull/31). The id follows the Kotlin build tooling's naming
+  no Compose and no window. **Status: done**, from
+  [#31](https://github.com/thisisthepy/compose-multiplatform-extended/pull/31)
+  (`extended/kotlin-native-desktop`). The id follows the Kotlin build tooling's naming
   (`org.jetbrains.kotlin.native.cocoapods` maps to `org.thisisthepy.kotlin.native.<feature>`).
   Owner, 2026-10-05: [user] "두번째 플러그인은 패키지명 kotlin 빌드도구쪽이랑 맞춰".
 
@@ -186,10 +189,14 @@ MinGW-only path. The owner decided this on 2026-10-05:
 Install Visual Studio Build Tools with the MSVC toolset v14.51 or later, `clang-cl` and the
 Windows SDK. The GraalVM native image on Windows has the same toolset requirement (below).
 
-**Status: open** for Kotlin/Native. The MSVC link step for `mingwX64` is in
-[#31](https://github.com/thisisthepy/compose-multiplatform-extended/pull/31), and the check that finds the
-tools at the start of the build and stops with an install message when one is missing is in
-[#26](https://github.com/thisisthepy/compose-multiplatform-extended/pull/26). Neither is on `extended` yet.
+**Status: done** for Kotlin/Native, from
+[#31](https://github.com/thisisthepy/compose-multiplatform-extended/pull/31):
+`org.thisisthepy.kotlin.native.desktop` links every `mingwX64` executable with MSVC, finds the
+tools at the start of the build and stops with an install message when one is missing, and
+links the MSVC half a library publishes beside its klib (skiko for mingwX64, with Skia and
+its ICU data compiled in), so the program is one file. The `extended-kotlin-msvc` workflow
+links and runs a program with it on Windows, and the core fork's `extended-publish-local`
+workflow links and runs a Compose program from the published repository alone.
 
 ### macOS signing and notarization
 
@@ -211,7 +218,7 @@ for every task and the Linux and Windows prerequisites.
 | Kotlin/Native packaging and run tasks (macOS, Linux, Windows) | implemented | [`extended/gradle-plugin-kn`](https://github.com/thisisthepy/compose-multiplatform-extended/blob/extended/extended/gradle-plugin-kn/README.md) |
 | Windows: a DPI-aware executable, and a check for an old MSVC toolset before the link | implemented | [#8](https://github.com/thisisthepy/compose-multiplatform-extended/pull/8) |
 | Windows on a real display (the probe renders off screen) | planned | [`extended/native-image`](https://github.com/thisisthepy/compose-multiplatform-extended/blob/extended/extended/native-image/README.md#not-yet) |
-| Plugin ID `org.thisisthepy.compose` | planned | branch [`chore/thisisthepy-coordinates`](https://github.com/thisisthepy/compose-multiplatform-extended/tree/chore/thisisthepy-coordinates) |
+| Plugin ID `org.thisisthepy.compose`, aliases resolving to the core fork's `org.thisisthepy.compose.*` libraries | implemented | [The Gradle plugin](#the-gradle-plugin) |
 
 The Compose libraries this pairs with, and the static skiko archive the image links, come from
 [thisisthepy/compose-multiplatform-core-extended](https://github.com/thisisthepy/compose-multiplatform-core-extended/blob/extended/extended/README.md).
@@ -227,9 +234,14 @@ per platform, with what was measured:
 
 ### Requirements
 
-- **GraalVM: Liberica NIK 25 Full.** The image links the JDK's AWT statically, and only a
-  distribution that ships the JDK's static archives can do that. The task stops with that
-  reason when they are missing. Measured with NIK 25.0.4.1.
+- **GraalVM, by windowing.** With `windowing = Awt`, Liberica NIK 25 Full: the image links the
+  JDK's AWT statically, and only a distribution that ships the JDK's static archives can do
+  that. The task stops with that reason when they are missing. Measured with NIK 25.0.4.1.
+  With `windowing = AwtFree` on macOS, upstream GraalVM 25 (`graalvm-community-jdk-25`): the
+  AppKit window takes its calls on the process's first thread, so `main` has to run there,
+  and Liberica NIK runs `main` on a new thread on macOS whatever `-H:-RunMainInNewThread` says.
+  The image it builds would hang at its first window call, so the task refuses NIK there
+  before building, and says which GraalVM to use. On Linux either one works.
 - **The static skiko archive**, from `extended/skiko/build-skiko-static-jvm.sh` in
   compose-multiplatform-core-extended, built on the same system. A single executable cannot
   load Skia from a file.
@@ -273,7 +285,7 @@ dependencyResolutionManagement {
 plugins {
     kotlin("jvm") version "2.2.20"
     kotlin("plugin.compose") version "2.2.20"
-    id("org.jetbrains.compose") version "1.11.1-extended-dev"
+    id("org.thisisthepy.compose") version "1.13.0-rc01-ext.2-dev"
 }
 
 dependencies {
@@ -326,52 +338,99 @@ type, and ProGuard's output is not what an image should be analysed from.
 
 ## The Gradle plugin
 
-### Today: org.jetbrains.compose
-
-On `extended` the plugin keeps JetBrains' ID and coordinate, so it must come from the local
-Maven repository ahead of the Gradle Plugin Portal (the `settings.gradle.kts` above):
-
-- plugin ID: `org.jetbrains.compose` (`gradle-plugins/compose/build.gradle.kts`)
-- artifact: `org.jetbrains.compose:compose-gradle-plugin`
-- version: whatever `-Pdeploy.version` says; `gradle-plugins/gradle.properties` defaults to
-  `9999.0.0-SNAPSHOT`. The probes and the `hello` sample use `1.11.1-extended-dev`.
-
-Publish it to the local repository the way the probe workflows do:
-
-```sh
-cd gradle-plugins
-./gradlew --no-daemon :compose:publishToMavenLocal \
-    -Pdeploy.version=1.11.1-extended-dev -Pcompose.version=1.11.1
-```
-
-`-Pcompose.version` is the Compose version the plugin's aliases (`compose.desktop.currentOs`
-and the rest) resolve to. The core fork publishes its libraries at `1.11.1` under JetBrains'
-`org.jetbrains.compose.*` groups by default, so `1.11.1` reaches them. A consumer can publish them
-under another version: compose-rust publishes the desktop and macOS modules it changes as
-`1.11.1001` and skiko-awt as `0.144.6.1`, and asks for those by name (see the core fork's
-[Maven coordinates](https://github.com/thisisthepy/compose-multiplatform-core-extended/blob/extended/extended/README.md#maven-coordinates)).
-Nothing is on a public repository yet.
-
-### Planned: org.thisisthepy.compose
-
-**Status: planned.** The branch
-[`chore/thisisthepy-coordinates`](https://github.com/thisisthepy/compose-multiplatform-extended/tree/chore/thisisthepy-coordinates)
-publishes the plugin under this fork's own name, so that it can sit beside JetBrains'
+The plugin is published under this fork's own name, so that it can sit beside JetBrains'
 `org.jetbrains.compose` without either replacing the other. The implementation class and the
-`compose { }` DSL stay JetBrains'.
+`compose { }` DSL stay JetBrains', so an existing build only changes its `plugins { }` line.
 
 - plugin ID: `org.thisisthepy.compose` (marker
   `org.thisisthepy.compose:org.thisisthepy.compose.gradle.plugin`)
 - artifact: `org.thisisthepy.compose:compose-gradle-plugin`
-- version: `<upstream version>-ext.<N>`, for example `1.11.1-ext.1`; `-ext.<N>-dev` for a local
-  build
-- the aliases resolve to compose-multiplatform-core-extended's `org.thisisthepy.compose.*`
-  libraries
+- version: `<upstream version>-ext.<N>`, `1.13.0-rc01-ext.2` by default (`gradle-plugins/gradle.properties`);
+  `-ext.<N>-dev` for a local build. The probes and samples use `1.13.0-rc01-ext.2-dev`.
+- the aliases (`compose.desktop.currentOs`, `compose.foundation`, `compose.material3` and the rest)
+  resolve to compose-multiplatform-core-extended's `org.thisisthepy.compose.*` libraries at
+  `-Pcompose.version` and `-Pcompose.material3.version` (`1.13.0-rc01-ext.2`).
+  `compose("org.jetbrains.compose.ui:ui")` is turned into the fork's
+  coordinate too.
+- the components and Compose HTML stay JetBrains', at the upstream version (`1.11.1`), because
+  the core fork does not build them.
 
-With that change the `plugins { }` line becomes:
+```sh
+cd gradle-plugins
+./gradlew --no-daemon :compose:publishToMavenLocal \
+    -Pdeploy.version=1.13.0-rc01-ext.2-dev -Pcompose.version=1.13.0-rc01-ext.2
+```
 
 ```kotlin
 plugins {
-    id("org.thisisthepy.compose") version "1.11.1-ext.1-dev"
+    id("org.thisisthepy.compose") version "1.13.0-rc01-ext.2-dev"
 }
 ```
+
+The libraries the aliases name are not on a public repository yet; publish them from the core
+fork first (`extended/compose/publish-local.sh`, see the core fork's
+[Maven coordinates](https://github.com/thisisthepy/compose-multiplatform-core-extended/blob/extended/extended/README.md#maven-coordinates)).
+
+## Dev builds on GitHub Packages
+
+Every merge into `extended` publishes the plugin, its marker and the libraries beside it to
+GitHub Packages as `<deploy.version>-dev.<commit>.<core commit>`: the first ten characters of
+this repository's merge commit, then of the core fork commit whose dev build the plugin's
+aliases name (`1.13.0-rc01-ext.2-dev.0123456789.abcdef0123`, for example). That core build is the
+core fork's latest successful dev publish when the plugin is built, and each core dev publish
+also starts a plugin dev build against itself, so every plugin dev build names Compose
+libraries that exist on GitHub Packages. `.github/workflows/extended-publish.yml` does it, and
+checks the build before uploading: no fork version without the suffix, every plugin ID
+applied from the build alone, and the versions the plugin carries inside. Not signed.
+
+The repository is `https://maven.pkg.github.com/thisisthepy/compose-multiplatform-extended`, and
+the libraries are in `https://maven.pkg.github.com/thisisthepy/compose-multiplatform-core-extended`.
+GitHub Packages asks for credentials on every Maven download, public packages included: in a
+workflow of the publishing repository `GITHUB_TOKEN` with `packages: read` works; anywhere else,
+including another repository's workflow, use a personal access token (classic) with the
+`read:packages` scope, since the Maven registry has no per-package access setting that would let
+another repository's `GITHUB_TOKEN` in.
+
+```kotlin
+// settings.gradle.kts
+// pluginManagement is evaluated before the rest of the script, so each block names its
+// repository in full.
+pluginManagement {
+    repositories {
+        maven("https://maven.pkg.github.com/thisisthepy/compose-multiplatform-extended") {
+            credentials {
+                username = providers.environmentVariable("GITHUB_ACTOR").orNull ?: "token"
+                password = providers.environmentVariable("GITHUB_PACKAGES_TOKEN").get()
+            }
+            content { includeGroupByRegex("org\\.thisisthepy(\\..*)?") }
+        }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+dependencyResolutionManagement {
+    repositories {
+        maven("https://maven.pkg.github.com/thisisthepy/compose-multiplatform-core-extended") {
+            credentials {
+                username = providers.environmentVariable("GITHUB_ACTOR").orNull ?: "token"
+                password = providers.environmentVariable("GITHUB_PACKAGES_TOKEN").get()
+            }
+            content { includeGroupByRegex("org\\.thisisthepy(\\..*)?") }
+        }
+        mavenCentral()
+        google()
+    }
+}
+```
+
+```kotlin
+// build.gradle.kts
+plugins {
+    id("org.thisisthepy.compose") version "1.13.0-rc01-ext.2-dev.<commit>.<core commit>"
+}
+```
+
+Until a plugin dev build exists for the core build you want, name the libraries by their
+explicit `-dev.<core commit>` coordinates
+(`org.thisisthepy.compose.foundation:foundation:1.13.0-rc01-ext.2-dev.<core commit>`) instead of
+the aliases, and keep every fork library at the same core commit.

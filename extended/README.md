@@ -30,8 +30,9 @@ the fork of the Compose libraries.
   core-extended [#32](https://github.com/thisisthepy/compose-multiplatform-core-extended/pull/32)
   and compose-rust [#174](https://github.com/DarkPyonix/compose-rust/pull/174).
 - Kotlin/Native desktop packaging tasks for macOS, Linux and Windows, with upstream's own
-  `TargetFormat` names. They are merged and unit tested, and not yet built on CI: the CI cells
-  that link and package a real app are in [#26](https://github.com/thisisthepy/compose-multiplatform-extended/pull/26).
+  `TargetFormat` names. They are merged and unit tested. CI links a real app into one executable
+  on macOS and Linux (the Kotlin/Native cells of `extended-native-image.yml`); the packaging
+  tasks themselves are not run on CI yet.
   See "What each kind of Kotlin/Native app produces" below for the status of each format.
 - A command line program is a `.kexe` (signed on macOS) or an `.exe`, with no packaging.
 - Run tasks for every output, and a Windows application that is DPI aware on a scaled display.
@@ -147,8 +148,9 @@ lacks are added in the same style. Status of each, as of 2026-10-05:
 | `.exe` folder, `.msi` | first versions are merged; Velopack replaces them, and the Velopack change is not open yet |
 | Windows installer `.exe` (Velopack `Setup.exe`) | not open yet |
 | `.dmg` made from Velopack's portable zip | not open yet |
-| Flatpak, `.msix`, a real `.AppImage` file format | open, [#40](https://github.com/thisisthepy/compose-multiplatform-extended/pull/40) |
-| Kotlin/Native build and package cells on CI | open, [#26](https://github.com/thisisthepy/compose-multiplatform-extended/pull/26) |
+| Flatpak, `.msix` | `TargetFormat.Flatpak` and `TargetFormat.Msix`, on the JVM and the Kotlin/Native path; built on request by `extended-bundles.yml` (Flatpak on Ubuntu, unsigned MSIX on Windows) |
+| a real `.AppImage` file | not a format of its own: it comes from the Velopack packager, see below |
+| Kotlin/Native link cells on CI | run in `extended-native-image.yml` (macOS arm64, Linux x64 and arm64); the packaging tasks are not run on CI yet |
 
 Velopack is meant to build the direct distribution formats on every OS: the Windows `Setup.exe`
 and `.msi`, the macOS `.dmg` (made from the `.app` in Velopack's portable zip, because Velopack

@@ -10,7 +10,10 @@ import org.jetbrains.compose.desktop.application.extended.NativeAppKind
 import java.util.*
 
 abstract class NativeApplicationDistributions : AbstractDistributions() {
-    private val supportedFormats = EnumSet.of(TargetFormat.Dmg, TargetFormat.Pkg, TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.Msi, TargetFormat.Exe)
+    private val supportedFormats = EnumSet.of(
+        TargetFormat.Dmg, TargetFormat.Pkg, TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.Msi, TargetFormat.Exe,
+        TargetFormat.Flatpak, TargetFormat.Msix,
+    )
 
     override fun targetFormats(vararg formats: TargetFormat) {
         val unsupportedFormats = formats.filter { it !in supportedFormats }

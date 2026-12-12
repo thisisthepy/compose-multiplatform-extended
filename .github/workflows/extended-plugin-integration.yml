@@ -23,10 +23,12 @@ jobs:
         # (8.13, with the last AGP that runs on Gradle 8) on Linux only. macOS uses the standard
         # arm64 runner: the larger runner upstream uses cannot be started by this account.
         include:
-          - { os: 'ubuntu-24.04', gradle: '9.5.0', agp: '9.2.0' }
-          - { os: 'macos-26', gradle: '9.5.0', agp: '9.2.0' }
-          - { os: 'windows-2022', gradle: '9.5.0', agp: '9.2.0' }
-          - { os: 'ubuntu-24.04', gradle: '8.13', agp: '8.13.2' }
+          - { os: 'ubuntu-24.04', gradle: '9.5.0', agp: '9.2.0', java: '25' }
+          - { os: 'macos-26', gradle: '9.5.0', agp: '9.2.0', java: '25' }
+          - { os: 'windows-2022', gradle: '9.5.0', agp: '9.2.0', java: '25' }
+          # Gradle 8.13 does not run on JDK 25 ("Unsupported class file major version 69", run
+          # 48976421009); 21 is the newest LTS it supports.
+          - { os: 'ubuntu-24.04', gradle: '8.13', agp: '8.13.2', java: '21' }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 150
     env:
@@ -37,7 +39,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: 'jetbrains'
-          java-version: '25'
+          java-version: ${{ matrix.java }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: gradle/actions/setup-gradle@v4

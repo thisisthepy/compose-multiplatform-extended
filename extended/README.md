@@ -352,13 +352,14 @@ The plugin is published under this fork's own name, so that it can sit beside Je
   `material`, `material3`, `desktop`, and on the 1.11 line `annotation-internal` and
   `collection-internal`, which the fork stopped publishing with 1.13), is resolved
   as `org.thisisthepy.compose.<x>:<y>` at the version above. Otherwise the two are different
-  modules to Gradle, and the classpath carries two Compose UIs. The Material icons, which only
-  JetBrains publishes, stay JetBrains'. `org.thisisthepy.compose.substituteJetBrainsCompose=false`
+  modules to Gradle, and the classpath carries two Compose UIs. `material-icons-extended`,
+  which only JetBrains publishes, stays JetBrains' (`material-icons-core` is the fork's from 1.13). `org.thisisthepy.compose.substituteJetBrainsCompose=false`
   in `gradle.properties` keeps every JetBrains module as it is asked for.
   This applies where the libraries are jars (the JVM and Android). Kotlin/Native, Wasm and JS
   keep the JetBrains modules a library asks for: a klib is linked against the modules it was
   compiled with by name, the fork's klibs are named `org.thisisthepy.compose.*`, and a library
-  built against JetBrains' klibs fails on them at run time with an `IrLinkageError`.
+  built against JetBrains' klibs fails on them at run time with an `IrLinkageError`
+  (compose-multiplatform-core-extended [#431](https://github.com/thisisthepy/compose-multiplatform-core-extended/issues/431)).
 - the components and Compose HTML stay JetBrains', at the upstream version (`1.11.1`), because
   the core fork does not build them.
 - a desktop classpath gets one skiko-awt, the fork's (`org.thisisthepy.compose.skiko:skiko-awt`):

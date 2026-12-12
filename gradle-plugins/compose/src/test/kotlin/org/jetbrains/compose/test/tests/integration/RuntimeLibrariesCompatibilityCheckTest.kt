@@ -52,9 +52,10 @@ class RuntimeLibrariesCompatibilityCheckTest : GradlePluginTestBase() {
             appendLine("    expected: 'org.thisisthepy.compose.foundation:foundation:${defaultTestEnvironment.composeVersion}'")
             appendLine("    actual:   'org.jetbrains.compose.foundation:foundation:1.9.3'")
         }
-        // The plugin resolves JetBrains' Compose as the fork's (useForkForJetBrainsCompose), so by
-        // default there is no second copy to warn about.
-        checkMainTargetsCompatibility(msg, warningExpected = false)
+        // The plugin resolves JetBrains' Compose as the fork's (useForkForJetBrainsCompose) where
+        // the libraries are jars, so by default the JVM has no second copy to warn about. A klib
+        // platform keeps JetBrains' build (a klib links by module name), and the check says so.
+        checkMainTargetsCompatibility(msg, warningExpected = false, klibWarningExpected = true)
         // Kept as asked for, JetBrains' build is the second copy again, and the check says so.
         file("gradle.properties").appendText("\norg.thisisthepy.compose.substituteJetBrainsCompose=false\n")
         checkMainTargetsCompatibility(msg, warningExpected = true)
@@ -172,7 +173,8 @@ class RuntimeLibrariesCompatibilityCheckTest : GradlePluginTestBase() {
     private fun TestProject.checkMainTargetsCompatibility(
         warningMessage: String,
         warningExpected: Boolean,
-        disabled: Boolean = false
+        disabled: Boolean = false,
+        klibWarningExpected: Boolean = warningExpected,
     ) {
         val disableProperty = ComposeProperties.DISABLE_LIBRARY_COMPATIBILITY_CHECK
         val additionalArgs = if (disabled) arrayOf("-P${disableProperty}=true") else emptyArray()
@@ -192,7 +194,7 @@ class RuntimeLibrariesCompatibilityCheckTest : GradlePluginTestBase() {
             } else {
                 check.taskSuccessful(":checkWasmJsMainComposeLibrariesCompatibility")
             }
-            if (warningExpected) check.logContains(warningMessage) else check.logDoesntContain(warningMessage)
+            if (klibWarningExpected) check.logContains(warningMessage) else check.logDoesntContain(warningMessage)
         }
 
         if (currentOS == OS.MacOS) {
@@ -202,7 +204,7 @@ class RuntimeLibrariesCompatibilityCheckTest : GradlePluginTestBase() {
                 } else {
                     check.taskSuccessful(":checkIosSimulatorArm64MainComposeLibrariesCompatibility")
                 }
-                if (warningExpected) check.logContains(warningMessage) else check.logDoesntContain(warningMessage)
+                if (klibWarningExpected) check.logContains(warningMessage) else check.logDoesntContain(warningMessage)
             }
         }
     }

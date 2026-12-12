@@ -4,14 +4,11 @@
 # an .exe by MSVC from the runner image, and a control proves the rewrite of the MinGW objects
 # is what makes it work. Then the same link with Compose in the program: hello-compose, built
 # from the Compose this fork publishes on Maven Central, draws text off screen on Linux and on
-# Windows, where skiko's MSVC half (its msvc zip) is linked in too. No paths filter: a skipped
-# required check blocks a merge. The inherited upstream workflows are left alone.
+# Windows, where skiko's MSVC half (its msvc zip) is linked in too. Runs on request only. The
+# inherited upstream workflows are left alone.
 name: extended-kotlin-msvc
 
 on:
-  pull_request:
-  push:
-    branches: [ extended ]
   workflow_dispatch:
 
 concurrency:

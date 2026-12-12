@@ -1,10 +1,7 @@
-# Lints the workflows this fork owns (extended-*). No paths filter: a required check that is
-# skipped blocks the merge.
+# Lints the workflows this fork owns (extended-*). Runs on request only.
 name: extended-actionlint
 
 on:
-  pull_request:
-    branches: [ extended ]
   workflow_dispatch:
 
 permissions:

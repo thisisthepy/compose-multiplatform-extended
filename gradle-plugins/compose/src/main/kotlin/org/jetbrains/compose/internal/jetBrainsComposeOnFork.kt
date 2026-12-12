@@ -91,12 +91,29 @@ internal fun replacesJetBrainsCompose(kotlinPlatform: String?): Boolean =
  * replaced ([forkPublishes]); modules only JetBrains publishes are left alone, and so are the hot reload dev
  * tools, which run JetBrains' own Compose.
  * `org.thisisthepy.compose.substituteJetBrainsCompose=false` turns this off.
+ *
+ * The rule is also given to the other projects of the build. A project that depends on one using
+ * this plugin resolves that project's dependencies again on its own classpath, where nothing would
+ * replace them: an Android application module without this plugin received the fork's `ui-android`
+ * from its library module and JetBrains' `ui-android` from that module's
+ * `org.jetbrains.compose.components:components-resources`, and the manifest merger stopped on the
+ * namespace the two share (ResourcesTest.testFinalArtefacts).
  */
 internal fun Project.useForkForJetBrainsCompose() {
     if (providers.gradleProperty(SUBSTITUTE_JETBRAINS_COMPOSE).orNull?.trim()?.equals("false", ignoreCase = true) == true) return
-    val forkGroup = ComposeBuildConfig.composeLibrariesGroup
     val version = composeVersion
     val material3Version = composeMaterial3Version
+    for (each in rootProject.allprojects) each.replaceJetBrainsComposeOnce(version, material3Version)
+}
+
+private const val RULE_INSTALLED = "org.thisisthepy.compose.internal.jetBrainsComposeReplaced"
+
+/** Once per project, whichever project's plugin gets there first: the versions are the build's. */
+private fun Project.replaceJetBrainsComposeOnce(version: String, material3Version: String) {
+    val extra = extensions.extraProperties
+    if (extra.has(RULE_INSTALLED)) return
+    extra.set(RULE_INSTALLED, true)
+    val forkGroup = ComposeBuildConfig.composeLibrariesGroup
     configurations.configureEach { configuration ->
         if (configuration.name == HOT_RELOAD_DEV_TOOLS_CONFIGURATION) return@configureEach
         configuration.resolutionStrategy.dependencySubstitution.all { substitution ->

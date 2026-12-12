@@ -32,7 +32,10 @@ abstract class AotConfiguration : Serializable {
      * The AOT-related arguments to pass the JVM when running the app.
      */
     internal val runtimeJvmArgs: List<String> by lazy {
-        mode.runtimeJvmArgs(this)
+        // Copied into a plain list: a mode builds its arguments with buildList, and Gradle 8.13
+        // cannot read that list back from the configuration cache ("Could not load the value of
+        // field `collection` of kotlin.collections.builders.SerializedCollection").
+        ArrayList(mode.runtimeJvmArgs(this))
     }
 }
 

@@ -323,7 +323,8 @@ jobs:
               { echo "::error::the aliases name Compose $(value composeVersion), not the core dev build $COMPOSE_VERSION"; exit 1; }
           fi
           upstream="$(value composeUpstreamVersion)"
-          [[ "$upstream" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+          # A JetBrains pre-release (1.13.0-rc01, 1.12.0-beta02) is an upstream version; -ext is not.
+          [[ "$upstream" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)[0-9]+)?$ ]] ||
             { echo "::error::the upstream version is '$upstream', which still carries the fork's suffix"; exit 1; }
           echo "ok    the plugin is $VERSION$SUFFIX, names Compose $(value composeVersion), upstream $upstream"
 

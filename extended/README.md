@@ -51,8 +51,10 @@ nothing in the executable that the application does not use.
 ## Install
 
 The plugin and the Compose libraries are on Maven Central, not on the Gradle Plugin Portal (the
-Portal does not accept a fork of an active plugin). Add `mavenCentral()` to the plugin
-repositories:
+Portal does not accept a fork of an active plugin). The newest plugin on Central is
+`1.11.1-ext.3`. The `1.13.0-rc01-ext.2` libraries are on Central too, but the plugin of that
+version is not released yet: build it locally as shown below. Add `mavenCentral()` to the
+plugin repositories:
 
 ```kotlin
 // settings.gradle.kts
@@ -64,8 +66,9 @@ dependencyResolutionManagement {
 }
 ```
 
-To try an unreleased build instead, publish the core fork's Compose and then the plugin to your
-local Maven repository, and put `mavenLocal()` first in both lists:
+To use an unreleased build instead (today that includes `1.13.0-rc01-ext.2`), publish the core
+fork's Compose and then the plugin to your local Maven repository, put `mavenLocal()` first in
+both lists, and name the version you published (`1.13.0-rc01-ext.2-dev` here):
 
 ```sh
 # in a checkout of compose-multiplatform-core-extended, branch extended
@@ -74,7 +77,7 @@ extended/compose/publish-local.sh desktop      # or macosArm64, linuxX64, linuxA
 # in this repository
 cd gradle-plugins
 ./gradlew --no-daemon :compose:publishToMavenLocal \
-    -Pdeploy.version=1.11.1-ext.3-dev -Pcompose.version=1.11.1-ext.2
+    -Pdeploy.version=1.13.0-rc01-ext.2-dev -Pcompose.version=1.13.0-rc01-ext.2
 ```
 
 ```kotlin
@@ -82,7 +85,7 @@ cd gradle-plugins
 plugins {
     kotlin("jvm") version "2.2.20"
     kotlin("plugin.compose") version "2.2.20"
-    id("org.thisisthepy.compose") version "1.11.1-ext.3"
+    id("org.thisisthepy.compose") version "1.11.1-ext.3"   // or the version you published locally
 }
 ```
 
@@ -289,7 +292,7 @@ dependencyResolutionManagement {
 plugins {
     kotlin("jvm") version "2.2.20"
     kotlin("plugin.compose") version "2.2.20"
-    id("org.thisisthepy.compose") version "1.11.1-ext.3-dev"
+    id("org.thisisthepy.compose") version "1.13.0-rc01-ext.2-dev"
 }
 
 dependencies {
@@ -343,11 +346,11 @@ The plugin is published under this fork's own name, so that it can sit beside Je
 - plugin ID: `org.thisisthepy.compose` (marker
   `org.thisisthepy.compose:org.thisisthepy.compose.gradle.plugin`)
 - artifact: `org.thisisthepy.compose:compose-gradle-plugin`
-- version: `<upstream version>-ext.<N>`, `1.11.1-ext.3` by default (`gradle-plugins/gradle.properties`);
-  `-ext.<N>-dev` for a local build. The probes and samples use `1.11.1-ext.3-dev`.
+- version: `<upstream version>-ext.<N>`, `1.13.0-rc01-ext.2` by default (`gradle-plugins/gradle.properties`);
+  `-ext.<N>-dev` for a local build. The probes and samples use `1.13.0-rc01-ext.2-dev`.
 - the aliases (`compose.desktop.currentOs`, `compose.foundation`, `compose.material3` and the rest)
   resolve to compose-multiplatform-core-extended's `org.thisisthepy.compose.*` libraries at
-  `-Pcompose.version` and `-Pcompose.material3.version` (`1.11.1-ext.2`).
+  `-Pcompose.version` and `-Pcompose.material3.version` (`1.13.0-rc01-ext.2`).
   `compose("org.jetbrains.compose.ui:ui")` is turned into the fork's
   coordinate too.
 - the components and Compose HTML stay JetBrains', at the upstream version (`1.11.1`), because
@@ -356,17 +359,17 @@ The plugin is published under this fork's own name, so that it can sit beside Je
 ```sh
 cd gradle-plugins
 ./gradlew --no-daemon :compose:publishToMavenLocal \
-    -Pdeploy.version=1.11.1-ext.3-dev -Pcompose.version=1.11.1-ext.2
+    -Pdeploy.version=1.13.0-rc01-ext.2-dev -Pcompose.version=1.13.0-rc01-ext.2
 ```
 
 ```kotlin
 plugins {
-    id("org.thisisthepy.compose") version "1.11.1-ext.3-dev"
+    id("org.thisisthepy.compose") version "1.13.0-rc01-ext.2-dev"
 }
 ```
 
-The libraries the aliases name are not on a public repository yet; publish them from the core
-fork first (`extended/compose/publish-local.sh`, see the core fork's
+The libraries the aliases name are on Maven Central. To use a build of them that is not
+released, publish them from the core fork first (`extended/compose/publish-local.sh`, see the core fork's
 [Maven coordinates](https://github.com/thisisthepy/compose-multiplatform-core-extended/blob/extended/extended/README.md#maven-coordinates)).
 
 ## Dev builds on GitHub Packages
@@ -374,7 +377,7 @@ fork first (`extended/compose/publish-local.sh`, see the core fork's
 Every merge into `extended` publishes the plugin, its marker and the libraries beside it to
 GitHub Packages as `<deploy.version>-dev.<commit>.<core commit>`: the first ten characters of
 this repository's merge commit, then of the core fork commit whose dev build the plugin's
-aliases name (`1.11.1-ext.3-dev.0123456789.abcdef0123`, for example). That core build is the
+aliases name (`1.13.0-rc01-ext.2-dev.0123456789.abcdef0123`, for example). That core build is the
 core fork's latest successful dev publish when the plugin is built, and each core dev publish
 also starts a plugin dev build against itself, so every plugin dev build names Compose
 libraries that exist on GitHub Packages. `.github/workflows/extended-publish.yml` does it, and
@@ -424,11 +427,11 @@ dependencyResolutionManagement {
 ```kotlin
 // build.gradle.kts
 plugins {
-    id("org.thisisthepy.compose") version "1.11.1-ext.3-dev.<commit>.<core commit>"
+    id("org.thisisthepy.compose") version "1.13.0-rc01-ext.2-dev.<commit>.<core commit>"
 }
 ```
 
 Until a plugin dev build exists for the core build you want, name the libraries by their
 explicit `-dev.<core commit>` coordinates
-(`org.thisisthepy.compose.foundation:foundation:1.11.1-ext.2-dev.<core commit>`) instead of
+(`org.thisisthepy.compose.foundation:foundation:1.13.0-rc01-ext.2-dev.<core commit>`) instead of
 the aliases, and keep every fork library at the same core commit.

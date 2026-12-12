@@ -32,7 +32,9 @@ AWT 없이 만들기 때문에 애플리케이션이 쓰지 않는 것은 실행
 ## 설치
 
 플러그인과 Compose 라이브러리는 Maven Central 에 있습니다. Gradle Plugin Portal 에는 없습니다. 활성 플러그인의
-포크는 Portal 이 받지 않습니다. 플러그인 저장소에 `mavenCentral()` 을 넣습니다.
+포크는 Portal 이 받지 않습니다. Central 에 있는 가장 새 플러그인은 `1.11.1-ext.3` 입니다. `1.13.0-rc01-ext.2`
+라이브러리도 Central 에 있지만 그 버전의 플러그인은 아직 나오지 않았으므로 아래처럼 로컬에서 빌드합니다.
+플러그인 저장소에 `mavenCentral()` 을 넣습니다.
 
 ```kotlin
 // settings.gradle.kts
@@ -44,8 +46,9 @@ dependencyResolutionManagement {
 }
 ```
 
-아직 나오지 않은 빌드를 써 보려면 core 포크의 Compose 를, 그다음 플러그인을 로컬 Maven 저장소에 게시하고,
-두 목록 맨 앞에 `mavenLocal()` 을 둡니다.
+아직 나오지 않은 빌드(지금은 `1.13.0-rc01-ext.2` 포함)를 쓰려면 core 포크의 Compose 를, 그다음 플러그인을
+로컬 Maven 저장소에 게시하고, 두 목록 맨 앞에 `mavenLocal()` 을 두고, 게시한 버전(여기서는
+`1.13.0-rc01-ext.2-dev`)을 적습니다.
 
 ```sh
 # compose-multiplatform-core-extended 의 extended 브랜치 체크아웃에서
@@ -54,7 +57,7 @@ extended/compose/publish-local.sh desktop      # 또는 macosArm64, linuxX64, li
 # 이 저장소에서
 cd gradle-plugins
 ./gradlew --no-daemon :compose:publishToMavenLocal \
-    -Pdeploy.version=1.11.1-ext.3-dev -Pcompose.version=1.11.1-ext.2
+    -Pdeploy.version=1.13.0-rc01-ext.2-dev -Pcompose.version=1.13.0-rc01-ext.2
 ```
 
 `build.gradle.kts` 는 영어 README 의 Install 절과 같습니다. 플러그인 ID 는
@@ -212,7 +215,7 @@ dependencyResolutionManagement {
 plugins {
     kotlin("jvm") version "2.2.20"
     kotlin("plugin.compose") version "2.2.20"
-    id("org.thisisthepy.compose") version "1.11.1-ext.3-dev"
+    id("org.thisisthepy.compose") version "1.13.0-rc01-ext.2-dev"
 }
 
 dependencies {
@@ -266,11 +269,11 @@ compose.desktop.application {
 - 플러그인 ID: `org.thisisthepy.compose` (마커
   `org.thisisthepy.compose:org.thisisthepy.compose.gradle.plugin`)
 - 아티팩트: `org.thisisthepy.compose:compose-gradle-plugin`
-- 버전: `<upstream version>-ext.<N>`. 기본값은 `1.11.1-ext.3` 입니다(`gradle-plugins/gradle.properties`).
-  로컬 빌드는 `-ext.<N>-dev` 이고, probe 와 예제는 `1.11.1-ext.3-dev` 를 씁니다.
+- 버전: `<upstream version>-ext.<N>`. 기본값은 `1.13.0-rc01-ext.2` 입니다(`gradle-plugins/gradle.properties`).
+  로컬 빌드는 `-ext.<N>-dev` 이고, probe 와 예제는 `1.13.0-rc01-ext.2-dev` 를 씁니다.
 - 별칭(`compose.desktop.currentOs`, `compose.foundation`, `compose.material3` 등)은
   compose-multiplatform-core-extended 의 `org.thisisthepy.compose.*` 라이브러리를 `-Pcompose.version`
-  과 `-Pcompose.material3.version`(`1.11.1-ext.2`)으로 가리킵니다.
+  과 `-Pcompose.material3.version`(`1.13.0-rc01-ext.2`)으로 가리킵니다.
   `compose("org.jetbrains.compose.ui:ui")` 도 포크의 좌표로 바뀝니다.
 - components 와 Compose HTML 은 JetBrains 것을 업스트림 버전(`1.11.1`)으로 씁니다. core 포크가
   빌드하지 않기 때문입니다.
@@ -278,16 +281,16 @@ compose.desktop.application {
 ```sh
 cd gradle-plugins
 ./gradlew --no-daemon :compose:publishToMavenLocal \
-    -Pdeploy.version=1.11.1-ext.3-dev -Pcompose.version=1.11.1-ext.2
+    -Pdeploy.version=1.13.0-rc01-ext.2-dev -Pcompose.version=1.13.0-rc01-ext.2
 ```
 
 ```kotlin
 plugins {
-    id("org.thisisthepy.compose") version "1.11.1-ext.3-dev"
+    id("org.thisisthepy.compose") version "1.13.0-rc01-ext.2-dev"
 }
 ```
 
-별칭이 가리키는 라이브러리는 아직 공개 저장소에 없습니다. 먼저 core 포크에서 배포합니다
+별칭이 가리키는 라이브러리는 Maven Central 에 있습니다. 아직 나오지 않은 빌드를 쓰려면 먼저 core 포크에서 배포합니다
 (`extended/compose/publish-local.sh`, core 포크의
 [Maven 좌표](https://github.com/thisisthepy/compose-multiplatform-core-extended/blob/extended/extended/README_ko.md#maven-좌표) 참고).
 
@@ -296,7 +299,7 @@ plugins {
 `extended` 에 병합할 때마다 플러그인과 그 마커, 함께 있는 라이브러리를 GitHub Packages 에
 `<deploy.version>-dev.<commit>.<core commit>` 으로 배포합니다. 앞은 이 저장소 병합 커밋의 앞 열
 글자이고, 뒤는 플러그인의 별칭이 가리키는 core 포크 개발 빌드의 커밋입니다(예:
-`1.11.1-ext.3-dev.0123456789.abcdef0123`). 그 core 빌드는 플러그인을 빌드할 때 core 포크가 가장 최근에
+`1.13.0-rc01-ext.2-dev.0123456789.abcdef0123`). 그 core 빌드는 플러그인을 빌드할 때 core 포크가 가장 최근에
 성공한 개발 배포이고, core 포크의 개발 배포도 끝날 때마다 자기를 가리키는 플러그인 개발 빌드를
 시작합니다. 그래서 플러그인 개발 빌드는 늘 GitHub Packages 에 있는 Compose 라이브러리를 가리킵니다.
 `.github/workflows/extended-publish.yml` 이 이 일을 하며, 올리기 전에 빌드를 검사합니다. 접미사 없는 포크
@@ -344,10 +347,10 @@ dependencyResolutionManagement {
 ```kotlin
 // build.gradle.kts
 plugins {
-    id("org.thisisthepy.compose") version "1.11.1-ext.3-dev.<commit>.<core commit>"
+    id("org.thisisthepy.compose") version "1.13.0-rc01-ext.2-dev.<commit>.<core commit>"
 }
 ```
 
 원하는 core 빌드를 가리키는 플러그인 개발 빌드가 아직 없다면, 별칭 대신 라이브러리를 명시적인
-`-dev.<core commit>` 좌표(`org.thisisthepy.compose.foundation:foundation:1.11.1-ext.2-dev.<core commit>`)
+`-dev.<core commit>` 좌표(`org.thisisthepy.compose.foundation:foundation:1.13.0-rc01-ext.2-dev.<core commit>`)
 로 지정하고, 포크 라이브러리를 모두 같은 core 커밋으로 맞춥니다.

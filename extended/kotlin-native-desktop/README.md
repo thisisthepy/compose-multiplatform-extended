@@ -66,3 +66,9 @@ and other plugin code can call it directly:
 workflow builds and runs it on Linux, macOS and Windows, checks which DLLs the Windows
 executable needs, and links it once without the MinGW rewrite to prove the rewrite is what makes
 it work.
+
+`../native-desktop/hello-compose` is a program with Compose in it, built from the Compose this
+fork publishes on Maven Central. It draws a line of text off screen with `renderComposeScene`
+and checks that it inked pixels, so it needs no display. The same workflow builds and runs it on
+Linux and Windows; on Windows the executable is MSVC-linked with skiko's MSVC half and needs no
+DLL beyond those of Windows.

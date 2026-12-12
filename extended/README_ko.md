@@ -266,6 +266,9 @@ compose.desktop.application {
   로 해석됩니다. 그러지 않으면 Gradle 에게 둘은 다른 모듈이라 클래스패스에 Compose UI 가 두 벌 들어갑니다.
   JetBrains 만 배포하는 Material 아이콘은 JetBrains 것을 그대로 씁니다. `gradle.properties` 에
   `org.thisisthepy.compose.substituteJetBrainsCompose=false` 를 두면 모든 JetBrains 모듈을 요청한 그대로 둡니다.
+  이 치환은 라이브러리가 jar 인 곳(JVM, Android)에만 적용됩니다. Kotlin/Native, Wasm, JS 는 라이브러리가
+  요청한 JetBrains 모듈을 그대로 둡니다. klib 은 컴파일 때의 모듈 이름으로 링크되는데 포크의 klib 이름은
+  `org.thisisthepy.compose.*` 라서, JetBrains klib 으로 빌드된 라이브러리는 실행 중 `IrLinkageError` 로 실패합니다.
 - components 와 Compose HTML 은 JetBrains 것을 업스트림 버전(`1.11.1`)으로 씁니다. core 포크가
   빌드하지 않기 때문입니다.
 - 데스크톱 클래스패스에는 skiko-awt 가 하나, 포크의 것(`org.thisisthepy.compose.skiko:skiko-awt`)만

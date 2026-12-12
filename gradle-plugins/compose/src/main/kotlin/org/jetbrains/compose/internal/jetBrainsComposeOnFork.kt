@@ -6,11 +6,13 @@
 package org.jetbrains.compose.internal
 
 import org.gradle.api.Project
+import org.gradle.api.attributes.Attribute
 import org.gradle.api.artifacts.component.ModuleComponentSelector
 import org.jetbrains.compose.ComposeBuildConfig
 import org.jetbrains.compose.composeMaterial3Version
 import org.jetbrains.compose.composeVersion
 import org.jetbrains.compose.desktop.application.internal.HOT_RELOAD_DEV_TOOLS_CONFIGURATION
+import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 
 /** `false` keeps JetBrains' Compose modules as they are asked for (see [useForkForJetBrainsCompose]). */
 internal const val SUBSTITUTE_JETBRAINS_COMPOSE = "org.thisisthepy.compose.substituteJetBrainsCompose"
@@ -28,6 +30,22 @@ private val forkPublishedSubgroups = setOf(
 // own (`org.jetbrains.compose.collection-internal:collection:1.10.0`, which androidx.collection
 // also redirects to), so replacing them asks for a module that does not exist.
 private val forkPublishedUntil113 = setOf("annotation-internal", "collection-internal")
+
+// Read by name: the Kotlin plugin's attribute, whatever class loader its type comes from.
+private val kotlinPlatformType = Attribute.of("org.jetbrains.kotlin.platform.type", KotlinPlatformType::class.java)
+
+/**
+ * Whether a configuration of this Kotlin platform (null when it names none, as a plain Java or a
+ * detached configuration does) gets the fork's modules for JetBrains'.
+ *
+ * Only where the libraries are jars. A klib is linked against the modules it was compiled with
+ * by their names, and the fork's klibs are named `org.thisisthepy.compose.*`: a library built
+ * against JetBrains' klibs then fails at run time with an IrLinkageError ("No function found for
+ * symbol") although the fork's klib has the function. So Kotlin/Native, Wasm, JS and the common
+ * metadata keep what they ask for.
+ */
+internal fun replacesJetBrainsCompose(kotlinPlatform: String?): Boolean =
+    kotlinPlatform == null || kotlinPlatform == "jvm" || kotlinPlatform == "androidJvm"
 
 /** Whether [forkVersion] (`<upstream version>-ext.<N>`) is of the line that still published the internal modules. */
 internal fun forkPublishesInternalModules(forkVersion: String): Boolean {
@@ -62,6 +80,7 @@ internal fun Project.useForkForJetBrainsCompose() {
     configurations.configureEach { configuration ->
         if (configuration.name == HOT_RELOAD_DEV_TOOLS_CONFIGURATION) return@configureEach
         configuration.resolutionStrategy.dependencySubstitution.all { substitution ->
+            if (!replacesJetBrainsCompose(configuration.attributes.getAttribute(kotlinPlatformType)?.toString())) return@all
             val requested = substitution.requested as? ModuleComponentSelector ?: return@all
             val group = requested.group
             if (!group.startsWith("$JETBRAINS_COMPOSE_GROUP.")) return@all

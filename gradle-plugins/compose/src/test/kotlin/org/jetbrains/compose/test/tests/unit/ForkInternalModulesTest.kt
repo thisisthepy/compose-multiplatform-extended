@@ -6,6 +6,7 @@
 package org.jetbrains.compose.test.tests.unit
 
 import org.jetbrains.compose.internal.forkPublishesInternalModules
+import org.jetbrains.compose.internal.replacesJetBrainsCompose
 import org.junit.jupiter.api.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -32,5 +33,17 @@ class ForkInternalModulesTest {
     @Test
     fun aVersionThatCannotBeReadIsNotReplaced() {
         assertFalse(forkPublishesInternalModules("snapshot"))
+    }
+
+    /** A klib is linked by module name, so only jar platforms take the fork's modules for JetBrains'. */
+    @Test
+    fun onlyJarPlatformsAreReplaced() {
+        assertTrue(replacesJetBrainsCompose(null))
+        assertTrue(replacesJetBrainsCompose("jvm"))
+        assertTrue(replacesJetBrainsCompose("androidJvm"))
+        assertFalse(replacesJetBrainsCompose("native"))
+        assertFalse(replacesJetBrainsCompose("wasm"))
+        assertFalse(replacesJetBrainsCompose("js"))
+        assertFalse(replacesJetBrainsCompose("common"))
     }
 }

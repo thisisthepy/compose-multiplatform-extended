@@ -18,8 +18,9 @@ import org.junit.jupiter.api.Test
  * to the fork's (compose-multiplatform-extended#78).
  */
 class JetBrainsComposeOnForkTest : GradlePluginTestBase() {
-    // JetBrains' lifecycle-viewmodel-compose 2.8.3 names org.jetbrains.compose.ui:ui 1.6.11, and
-    // material-icons-extended is a module JetBrains publishes and the fork does not.
+    // material-icons-extended is a module JetBrains publishes and the fork does not, and it names
+    // org.jetbrains.compose.ui:ui 1.7.3. JetBrains' lifecycle-viewmodel-compose names JetBrains'
+    // runtime at a version that follows the Compose in use, so no version of it is checked.
     private fun TestProject.addJetBrainsComposeLibraries() {
         file("build.gradle").modify {
             it.replace(
@@ -37,8 +38,11 @@ class JetBrainsComposeOnForkTest : GradlePluginTestBase() {
     fun jetBrainsComposeModulesResolveToTheForks() = with(testProject("application/jvm")) {
         addJetBrainsComposeLibraries()
         gradle("dependencies", "--configuration", "runtimeClasspath").checks {
-            check.logContains("org.jetbrains.compose.ui:ui:1.6.11 -> org.thisisthepy.compose.ui:ui:$forkVersion")
-            check.logContains("org.jetbrains.compose.runtime:runtime:1.6.11 -> org.thisisthepy.compose.runtime:runtime:$forkVersion")
+            check.logContains("org.jetbrains.compose.ui:ui:1.7.3 -> org.thisisthepy.compose.ui:ui:$forkVersion")
+            check.logContains(" -> org.thisisthepy.compose.runtime:runtime:$forkVersion")
+            // No JetBrains' Compose library is left beside the fork's.
+            check.logDoesntContain("org.jetbrains.compose.ui:ui-desktop:")
+            check.logDoesntContain("org.jetbrains.compose.runtime:runtime-desktop:")
             // What only JetBrains publishes stays JetBrains'.
             check.logContains("org.jetbrains.compose.material:material-icons-extended:1.7.3")
             check.logDoesntContain("material-icons-extended:1.7.3 -> org.thisisthepy")
@@ -50,8 +54,8 @@ class JetBrainsComposeOnForkTest : GradlePluginTestBase() {
         addJetBrainsComposeLibraries()
         file("gradle.properties").appendText("\norg.thisisthepy.compose.substituteJetBrainsCompose=false\n")
         gradle("dependencies", "--configuration", "runtimeClasspath").checks {
-            check.logContains("org.jetbrains.compose.ui:ui:1.6.11")
-            check.logDoesntContain("org.jetbrains.compose.ui:ui:1.6.11 -> org.thisisthepy.compose.ui:ui")
+            check.logContains("org.jetbrains.compose.ui:ui-desktop:1.7.3")
+            check.logDoesntContain(" -> org.thisisthepy.compose.ui:ui")
         }
     }
 }

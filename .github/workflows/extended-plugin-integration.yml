@@ -1,14 +1,9 @@
 # The Gradle plugin's TestKit integration tests (gradlew check), moved out of the inherited
-# gradle-plugin.yml, which stays disabled. Each cell takes 35 to 105 minutes, so this runs
-# on push to extended and on demand, never on pull requests.
+# gradle-plugin.yml, which stays disabled. Each cell takes 35 to 105 minutes. Runs on request
+# only.
 name: Extended plugin integration tests
 
 on:
-  push:
-    branches: [ extended ]
-    paths:
-      - 'gradle-plugins/**'
-      - '.github/workflows/extended-plugin-integration.yml'
   workflow_dispatch:
 
 concurrency:

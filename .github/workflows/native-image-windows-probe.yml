@@ -9,8 +9,6 @@ on:
       core_ref:
         description: compose-multiplatform-core-extended ref for its Compose libraries and extended/skiko
         default: extended
-  push:
-    branches: [ ci/windows-native-image-probe ]
 
 jobs:
   probe:

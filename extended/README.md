@@ -85,6 +85,15 @@ plugins {
 The plugin has this fork's own ID, so it sits beside JetBrains' `org.jetbrains.compose` without
 either replacing the other. See [The Gradle plugin](#the-gradle-plugin).
 
+### Gradle and the Android Gradle plugin
+
+The plugin runs on Gradle 8.13 and later. Its integration tests run on Gradle 8.13 with AGP 8.13.2 and
+on Gradle 9.5.0 with AGP 9.2.0.
+
+An Android target needs AGP 9.1.0 or later, which needs Gradle 9.3.1 or later: Compose 1.13's Android
+artifacts say so in their AAR metadata, and AGP 8 stops the build at `checkAarMetadata`. On Gradle 8.13
+the desktop and Kotlin/Native targets build; Android does not.
+
 ## The three ways to ship
 
 | Output | What you get | Task | Details |

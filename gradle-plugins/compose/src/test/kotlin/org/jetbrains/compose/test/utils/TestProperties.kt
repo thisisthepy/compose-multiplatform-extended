@@ -5,6 +5,8 @@
 
 package org.jetbrains.compose.test.utils
 
+import org.jetbrains.compose.internal.Version
+import org.junit.jupiter.api.Assumptions
 import java.io.File
 
 object TestProperties {
@@ -42,4 +44,14 @@ object TestProperties {
 
     private fun notNullSystemProperty(property: String): String =
         System.getProperty(property) ?: error("The '$property' system property is not set")
+}
+
+/**
+ * Skips a test that builds an Android target on an Android Gradle plugin older than 9.1.0. Compose
+ * 1.13's Android artifacts (androidx.compose.*:1.13.0-rc01) say so in their AAR metadata: "requires
+ * Android Gradle plugin 9.1.0 or higher". AGP 9.1 runs on Gradle 9.3.1 and later, so the Gradle 8.13
+ * cell, paired with the last AGP 8, covers everything but Android.
+ */
+fun assumeAgpBuildsComposeAndroid() {
+    Assumptions.assumeTrue(Version.fromString(TestProperties.agpVersion) >= Version.fromString("9.1.0"))
 }

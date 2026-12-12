@@ -5,6 +5,7 @@ import org.jetbrains.compose.internal.utils.OS
 import org.jetbrains.compose.internal.utils.currentOS
 import org.jetbrains.compose.test.utils.GradlePluginTestBase
 import org.jetbrains.compose.test.utils.TestProject
+import org.jetbrains.compose.test.utils.assumeAgpBuildsComposeAndroid
 import org.jetbrains.compose.test.utils.checks
 import org.jetbrains.compose.test.utils.modify
 import kotlin.test.Test
@@ -16,6 +17,8 @@ class RuntimeLibrariesCompatibilityCheckTest : GradlePluginTestBase() {
         testProject("misc/compatibilityLibCheck")
     ) {
         val logMsg = "w: Compose Multiplatform runtime dependencies' versions don't match with plugin version."
+        // The project has an Android target, and the checks below run its tasks.
+        assumeAgpBuildsComposeAndroid()
         gradle("assembleAndroidMain").checks {
             check.logDoesntContain("checkAndroidMainComposeLibrariesCompatibility")
             check.logDoesntContain(logMsg)

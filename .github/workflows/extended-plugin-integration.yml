@@ -15,18 +15,23 @@ permissions:
 
 jobs:
   integration:
-    name: Integration tests (${{ matrix.os }})
+    name: Integration tests (${{ matrix.os }}, Gradle ${{ matrix.gradle }})
     strategy:
       fail-fast: false
       matrix:
-        # The newest Gradle and AGP only. macOS uses the standard arm64 runner: the larger
-        # runner upstream uses cannot be started by this account.
-        os: ['ubuntu-24.04', 'macos-26', 'windows-2022']
+        # The newest Gradle and AGP on every system, and the oldest Gradle the plugin supports
+        # (8.13, with the last AGP that runs on Gradle 8) on Linux only. macOS uses the standard
+        # arm64 runner: the larger runner upstream uses cannot be started by this account.
+        include:
+          - { os: 'ubuntu-24.04', gradle: '9.5.0', agp: '9.2.0' }
+          - { os: 'macos-26', gradle: '9.5.0', agp: '9.2.0' }
+          - { os: 'windows-2022', gradle: '9.5.0', agp: '9.2.0' }
+          - { os: 'ubuntu-24.04', gradle: '8.13', agp: '8.13.2' }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 150
     env:
-      GRADLE_VERSION: '9.5.0'
-      AGP_VERSION: '9.2.0'
+      GRADLE_VERSION: ${{ matrix.gradle }}
+      AGP_VERSION: ${{ matrix.agp }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -57,5 +62,5 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: plugin-integration-reports-${{ matrix.os }}
+          name: plugin-integration-reports-${{ matrix.os }}-gradle-${{ matrix.gradle }}
           path: gradle-plugins/compose/build/reports

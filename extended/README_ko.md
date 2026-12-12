@@ -48,6 +48,15 @@ cd gradle-plugins
 `org.thisisthepy.compose` 입니다. 이 포크 자신의 ID 라서 JetBrains 의 `org.jetbrains.compose` 옆에 두어도
 어느 쪽도 다른 쪽을 대신하지 않습니다.
 
+### Gradle 과 Android Gradle 플러그인
+
+플러그인은 Gradle 8.13 이상에서 동작한다. 통합 테스트는 Gradle 8.13 + AGP 8.13.2 와 Gradle 9.5.0 +
+AGP 9.2.0 에서 돈다.
+
+Android 타깃은 AGP 9.1.0 이상이 필요하고, AGP 9.1 은 Gradle 9.3.1 이상이 필요하다. Compose 1.13 의
+Android 아티팩트가 AAR 메타데이터에 그렇게 적어 두었고, AGP 8 은 `checkAarMetadata` 에서 빌드를 멈춘다.
+Gradle 8.13 에서는 데스크톱과 Kotlin/Native 타깃이 빌드되고 Android 는 빌드되지 않는다.
+
 ## 출하하는 세 가지 방법
 
 | 출력 | 결과 | 태스크 | 자세히 |

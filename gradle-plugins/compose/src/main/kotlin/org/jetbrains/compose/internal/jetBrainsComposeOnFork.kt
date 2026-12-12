@@ -22,8 +22,20 @@ private const val JETBRAINS_COMPOSE_GROUP = "org.jetbrains.compose"
 // is JetBrains' alone, and so are the Material icons, which stopped at 1.7.3.
 private val forkPublishedSubgroups = setOf(
     "runtime", "ui", "foundation", "animation", "material", "material3", "desktop",
-    "annotation-internal", "collection-internal",
 )
+
+// The fork published these two only on its 1.11 line. From 1.13 its Compose names JetBrains'
+// own (`org.jetbrains.compose.collection-internal:collection:1.10.0`, which androidx.collection
+// also redirects to), so replacing them asks for a module that does not exist.
+private val forkPublishedUntil113 = setOf("annotation-internal", "collection-internal")
+
+/** Whether [forkVersion] (`<upstream version>-ext.<N>`) is of the line that still published the internal modules. */
+internal fun forkPublishesInternalModules(forkVersion: String): Boolean {
+    val parts = forkVersion.split('.', '-')
+    val major = parts.getOrNull(0)?.toIntOrNull() ?: return false
+    val minor = parts.getOrNull(1)?.toIntOrNull() ?: return false
+    return major == 1 && minor < 13
+}
 private val jetBrainsOnlyModules = setOf(
     "$JETBRAINS_COMPOSE_GROUP.material:material-icons-core",
     "$JETBRAINS_COMPOSE_GROUP.material:material-icons-extended",
@@ -46,6 +58,7 @@ internal fun Project.useForkForJetBrainsCompose() {
     val forkGroup = ComposeBuildConfig.composeLibrariesGroup
     val version = composeVersion
     val material3Version = composeMaterial3Version
+    val internalModules = forkPublishesInternalModules(version)
     configurations.configureEach { configuration ->
         if (configuration.name == HOT_RELOAD_DEV_TOOLS_CONFIGURATION) return@configureEach
         configuration.resolutionStrategy.dependencySubstitution.all { substitution ->
@@ -53,7 +66,8 @@ internal fun Project.useForkForJetBrainsCompose() {
             val group = requested.group
             if (!group.startsWith("$JETBRAINS_COMPOSE_GROUP.")) return@all
             val subgroup = group.removePrefix("$JETBRAINS_COMPOSE_GROUP.")
-            if (subgroup !in forkPublishedSubgroups || "$group:${requested.module}" in jetBrainsOnlyModules) return@all
+            val published = subgroup in forkPublishedSubgroups || (internalModules && subgroup in forkPublishedUntil113)
+            if (!published || "$group:${requested.module}" in jetBrainsOnlyModules) return@all
             val target = if (subgroup == "material3") material3Version else version
             substitution.useTarget(
                 "$forkGroup.$subgroup:${requested.module}:$target",

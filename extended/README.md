@@ -349,7 +349,8 @@ The plugin is published under this fork's own name, so that it can sit beside Je
 - a library built against JetBrains' Compose (JetBrains' lifecycle and navigation, and most
   third-party Compose libraries) runs on the fork's: every `org.jetbrains.compose.<x>:<y>` it
   names, in the groups the fork publishes (`runtime`, `ui`, `foundation`, `animation`,
-  `material`, `material3`, `desktop`, `annotation-internal`, `collection-internal`), is resolved
+  `material`, `material3`, `desktop`, and on the 1.11 line `annotation-internal` and
+  `collection-internal`, which the fork stopped publishing with 1.13), is resolved
   as `org.thisisthepy.compose.<x>:<y>` at the version above. Otherwise the two are different
   modules to Gradle, and the classpath carries two Compose UIs. The Material icons, which only
   JetBrains publishes, stay JetBrains'. `org.thisisthepy.compose.substituteJetBrainsCompose=false`

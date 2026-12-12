@@ -262,7 +262,7 @@ compose.desktop.application {
 - JetBrains Compose 로 빌드된 라이브러리(JetBrains 의 lifecycle, navigation, 대부분의 서드파티
   Compose 라이브러리)도 포크 위에서 돕니다. 그런 라이브러리가 가리키는 `org.jetbrains.compose.<x>:<y>`
   중 포크가 배포하는 그룹(`runtime`, `ui`, `foundation`, `animation`, `material`, `material3`,
-  `desktop`, `annotation-internal`, `collection-internal`)은 위 버전의 `org.thisisthepy.compose.<x>:<y>`
+  `desktop`, 그리고 1.11 계열에 한해 `annotation-internal`, `collection-internal`. 포크는 1.13 부터 이 둘을 배포하지 않습니다)은 위 버전의 `org.thisisthepy.compose.<x>:<y>`
   로 해석됩니다. 그러지 않으면 Gradle 에게 둘은 다른 모듈이라 클래스패스에 Compose UI 가 두 벌 들어갑니다.
   JetBrains 만 배포하는 Material 아이콘은 JetBrains 것을 그대로 씁니다. `gradle.properties` 에
   `org.thisisthepy.compose.substituteJetBrainsCompose=false` 를 두면 모든 JetBrains 모듈을 요청한 그대로 둡니다.

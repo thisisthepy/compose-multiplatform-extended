@@ -346,8 +346,29 @@ The plugin is published under this fork's own name, so that it can sit beside Je
   `-Pcompose.version` and `-Pcompose.material3.version` (`1.13.0-rc01-ext.2`).
   `compose("org.jetbrains.compose.ui:ui")` is turned into the fork's
   coordinate too.
+- a library built against JetBrains' Compose (JetBrains' lifecycle and navigation, and most
+  third-party Compose libraries) runs on the fork's: every `org.jetbrains.compose.<x>:<y>` it
+  names, in the groups the fork publishes (`runtime`, `ui`, `foundation`, `animation`,
+  `material`, `material3`, `desktop`, and on the 1.11 line `annotation-internal` and
+  `collection-internal`, which the fork stopped publishing with 1.13), is resolved
+  as `org.thisisthepy.compose.<x>:<y>` at the version above. Otherwise the two are different
+  modules to Gradle, and the classpath carries two Compose UIs. `material-icons-extended`,
+  which only JetBrains publishes, stays JetBrains' (`material-icons-core` is the fork's from 1.13). `org.thisisthepy.compose.substituteJetBrainsCompose=false`
+  in `gradle.properties` keeps every JetBrains module as it is asked for.
+  This applies where the libraries are jars (the JVM and Android). Kotlin/Native, Wasm and JS
+  keep the JetBrains modules a library asks for: a klib is linked against the modules it was
+  compiled with by name, the fork's klibs are named `org.thisisthepy.compose.*`, and a library
+  built against JetBrains' klibs fails on them at run time with an `IrLinkageError`
+  (compose-multiplatform-core-extended [#431](https://github.com/thisisthepy/compose-multiplatform-core-extended/issues/431)).
 - the components and Compose HTML stay JetBrains', at the upstream version (`1.11.1`), because
   the core fork does not build them.
+- a desktop classpath gets one skiko-awt, the fork's (`org.thisisthepy.compose.skiko:skiko-awt`):
+  JetBrains' natives depend on `org.jetbrains.skiko:skiko-awt` again, and the plugin resolves the
+  two to the fork's. The dependency compatibility check compares a request for
+  `org.jetbrains.skiko` that the fork's skiko-awt answers with the skiko version that jar was
+  built from.
+- the hot reload dev tools, a window of their own, run JetBrains' Compose at the version hot
+  reload was built with; the application keeps the fork's.
 
 ```sh
 cd gradle-plugins

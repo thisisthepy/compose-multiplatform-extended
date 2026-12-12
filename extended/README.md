@@ -50,8 +50,25 @@ nothing in the executable that the application does not use.
 
 ## Install
 
-The fork is not on a public repository yet. Publish the core fork's Compose and then the plugin
-to your local Maven repository, and put `mavenLocal()` ahead of the Gradle Plugin Portal:
+The plugin and the Compose libraries are on Maven Central, not on the Gradle Plugin Portal (the
+Portal does not accept a fork of an active plugin). The newest plugin on Central is
+`1.11.1-ext.3`. The `1.13.0-rc01-ext.2` libraries are on Central too, but the plugin of that
+version is not released yet: build it locally as shown below. Add `mavenCentral()` to the
+plugin repositories:
+
+```kotlin
+// settings.gradle.kts
+pluginManagement {
+    repositories { mavenCentral(); gradlePluginPortal(); google() }
+}
+dependencyResolutionManagement {
+    repositories { mavenCentral(); google() }
+}
+```
+
+To use an unreleased build instead (today that includes `1.13.0-rc01-ext.2`), publish the core
+fork's Compose and then the plugin to your local Maven repository, put `mavenLocal()` first in
+both lists, and name the version you published (`1.13.0-rc01-ext.2-dev` here):
 
 ```sh
 # in a checkout of compose-multiplatform-core-extended, branch extended
@@ -64,21 +81,11 @@ cd gradle-plugins
 ```
 
 ```kotlin
-// settings.gradle.kts
-pluginManagement {
-    repositories { mavenLocal(); gradlePluginPortal(); mavenCentral(); google() }
-}
-dependencyResolutionManagement {
-    repositories { mavenLocal(); mavenCentral(); google() }
-}
-```
-
-```kotlin
 // build.gradle.kts
 plugins {
     kotlin("jvm") version "2.2.20"
     kotlin("plugin.compose") version "2.2.20"
-    id("org.thisisthepy.compose") version "1.13.0-rc01-ext.2-dev"
+    id("org.thisisthepy.compose") version "1.11.1-ext.3"   // or the version you published locally
 }
 ```
 
@@ -361,8 +368,8 @@ plugins {
 }
 ```
 
-The libraries the aliases name are not on a public repository yet; publish them from the core
-fork first (`extended/compose/publish-local.sh`, see the core fork's
+The libraries the aliases name are on Maven Central. To use a build of them that is not
+released, publish them from the core fork first (`extended/compose/publish-local.sh`, see the core fork's
 [Maven coordinates](https://github.com/thisisthepy/compose-multiplatform-core-extended/blob/extended/extended/README.md#maven-coordinates)).
 
 ## Dev builds on GitHub Packages

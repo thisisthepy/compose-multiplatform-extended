@@ -24,6 +24,11 @@ compose.desktop {
         output = ApplicationOutput.NativeImage
         nativeImage {
             graalvmHome = "/no/graalvm/here"
+            if (project.hasProperty("stage")) {
+                besideExecutable {
+                    from("prefix") { into("prefix") }
+                }
+            }
         }
     }
 }

@@ -66,7 +66,8 @@ cd gradle-plugins
 
 ### Gradle 과 Android Gradle 플러그인
 
-플러그인은 Gradle 8.13 이상에서 동작한다. 통합 테스트는 Gradle 8.13 + AGP 8.13.2 와 Gradle 9.5.0 +
+플러그인은 Gradle 8.13 이상에서 동작하고, 그보다 낮은 Gradle 에서는 그 범위를 알리는 메시지와 함께
+빌드를 멈춘다. 통합 테스트는 Gradle 8.13 + AGP 8.13.2 와 Gradle 9.5.0 +
 AGP 9.2.0 에서 돈다.
 
 Android 타깃은 AGP 9.1.0 이상이 필요하고, AGP 9.1 은 Gradle 9.3.1 이상이 필요하다. Compose 1.13 의

@@ -12,7 +12,7 @@
 plugins {
     kotlin("jvm") version "2.2.20"
     kotlin("plugin.compose") version "2.2.20"
-    id("org.jetbrains.compose") version "1.11.1-extended-dev"
+    id("org.thisisthepy.compose") version "1.11.1-ext.1-dev"
 }
 
 val macos = System.getProperty("os.name").startsWith("Mac")
@@ -22,8 +22,8 @@ dependencies {
     implementation(project(":ffm-lib"))
     // An AwtFree image links the window layer and skiko whether or not the application opens a
     // window; this one opens none.
-    implementation("org.thisisthepy.compose.window:common:0.1.0")
-    implementation("org.thisisthepy.compose.window:$windowArtifact:0.1.0")
+    implementation("org.thisisthepy.compose.window:common:1.11.1-ext.1")
+    implementation("org.thisisthepy.compose.window:$windowArtifact:1.11.1-ext.1")
     implementation(compose.desktop.currentOs)
 }
 

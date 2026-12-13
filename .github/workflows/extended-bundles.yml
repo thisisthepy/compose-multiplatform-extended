@@ -54,6 +54,14 @@ jobs:
         working-directory: extended/gradle-plugin-kn/samples/hello-bundles
         run: dbus-run-session -- ./gradlew --no-daemon packageFlatpak --stacktrace
 
+      # flatpak-builder's own output is in files the Gradle failure only names.
+      - name: flatpak-builder's log
+        if: failure()
+        working-directory: extended/gradle-plugin-kn/samples/hello-bundles
+        run: |
+          shopt -s nullglob
+          for log in build/compose/logs/packageFlatpak/*; do echo "== $log"; tail -n 80 "$log"; done
+
       - name: Check the Flatpak
         working-directory: extended/gradle-plugin-kn/samples/hello-bundles/build/compose/binaries
         run: |

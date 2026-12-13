@@ -243,9 +243,20 @@ abstract class AbstractFlatpakManifestTask : AbstractBundleTask() {
                 homepage = homepage.orNull, executable = name, releaseNotes = releaseNotes.getOrElse(emptyList()),
             )
         )
-        val size = runCatching { ImageIO.read(icon)?.let { "${it.width}x${it.height}" } }.getOrNull() ?: "256x256"
+        val image = runCatching { ImageIO.read(icon) }.getOrNull()
+        val side = image?.let { FlatpakIcon.installSide(it.width, it.height) }
+        val size = when {
+            image == null -> "256x256"
+            side == null -> "${image.width}x${image.height}"
+            else -> "${side}x$side"
+        }
         val iconPath = "share/icons/hicolor/$size/apps/$id.png"
-        icon.copyTo(packaging.resolve(iconPath).apply { parentFile.mkdirs() }, overwrite = true)
+        val stagedIcon = packaging.resolve(iconPath).apply { parentFile.mkdirs() }
+        if (image != null && side != null) {
+            MsixImages.write(image, side, side, stagedIcon)
+        } else {
+            icon.copyTo(stagedIcon, overwrite = true)
+        }
 
         fun manifest(source: FlatpakPayloadSource) = FlatpakManifest.render(
             appId = id, executableName = name, executableRelativePath = executablePath.get(),
@@ -484,11 +495,27 @@ abstract class AbstractMsixTask : AbstractBundleTask() {
     }
 }
 
+/**
+ * Flatpak exports an application's icon only up to 512x512 and refuses a larger one, and the
+ * icon the plugin is given is often 1024x1024 (the size macOS wants).
+ */
+internal object FlatpakIcon {
+    const val MAX_SIDE = 512
+
+    /** The side to scale the icon to, or null when it is installed as it is. */
+    fun installSide(width: Int, height: Int): Int? =
+        if (width > MAX_SIDE || height > MAX_SIDE) MAX_SIDE else null
+}
+
 internal object MsixImages {
     /** Scales [source] to fit the asset, centred on a transparent canvas. */
-    fun write(source: java.awt.image.BufferedImage, asset: MsixAsset, target: File) {
-        val canvas = java.awt.image.BufferedImage(asset.width, asset.height, java.awt.image.BufferedImage.TYPE_INT_ARGB)
-        val side = minOf(asset.width, asset.height)
+    fun write(source: java.awt.image.BufferedImage, asset: MsixAsset, target: File) =
+        write(source, asset.width, asset.height, target)
+
+    /** Scales [source] to fit [width] x [height], centred on a transparent canvas. */
+    fun write(source: java.awt.image.BufferedImage, width: Int, height: Int, target: File) {
+        val canvas = java.awt.image.BufferedImage(width, height, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        val side = minOf(width, height)
         val scale = minOf(side.toDouble() / source.width, side.toDouble() / source.height)
         val w = maxOf(1, (source.width * scale).toInt())
         val h = maxOf(1, (source.height * scale).toInt())
@@ -496,7 +523,7 @@ internal object MsixImages {
         try {
             g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC)
             g.setRenderingHint(java.awt.RenderingHints.KEY_RENDERING, java.awt.RenderingHints.VALUE_RENDER_QUALITY)
-            g.drawImage(source, (asset.width - w) / 2, (asset.height - h) / 2, w, h, null)
+            g.drawImage(source, (width - w) / 2, (height - h) / 2, w, h, null)
         } finally {
             g.dispose()
         }

@@ -240,4 +240,27 @@ class PackageFormatFilesTest {
     }
 
     // endregion
+
+    // region Flatpak icon
+
+    @Test
+    fun `an icon larger than Flatpak exports is scaled to 512`() {
+        assertEquals(512, FlatpakIcon.installSide(1024, 1024))
+        assertEquals(512, FlatpakIcon.installSide(600, 300))
+        assertEquals(null, FlatpakIcon.installSide(512, 512))
+        assertEquals(null, FlatpakIcon.installSide(256, 256))
+
+        val source = java.awt.image.BufferedImage(1024, 1024, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        val target = File.createTempFile("flatpak-icon", ".png")
+        try {
+            MsixImages.write(source, 512, 512, target)
+            val written = javax.imageio.ImageIO.read(target)
+            assertEquals(512, written.width)
+            assertEquals(512, written.height)
+        } finally {
+            target.delete()
+        }
+    }
+
+    // endregion
 }

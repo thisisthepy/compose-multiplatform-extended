@@ -24,10 +24,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
-          distribution: 'jetbrains'
-          java-version: '25'
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # 21, the JDK the JVM hello job of extended-native-image.yml builds the same kind of
+          # sample on. On 25 this sample has not compiled: Kotlin 2.2.20 has no JVM 25 target
+          # (run 49138810794), and with the target pinned to 21 Compose's packages were
+          # unresolved (run 49140952813, cause not found).
+          distribution: temurin
+          java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: true
@@ -92,10 +94,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
-          distribution: 'jetbrains'
-          java-version: '25'
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # 21, the JDK the JVM hello job of extended-native-image.yml builds the same kind of
+          # sample on. On 25 this sample has not compiled: Kotlin 2.2.20 has no JVM 25 target
+          # (run 49138810794), and with the target pinned to 21 Compose's packages were
+          # unresolved (run 49140952813, cause not found).
+          distribution: temurin
+          java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: true

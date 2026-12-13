@@ -4,7 +4,6 @@
 //   ./gradlew packageFlatpak   (Linux)
 //   ./gradlew packageMsix      (Windows)
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     kotlin("jvm") version "2.2.20"
@@ -13,18 +12,6 @@ plugins {
 }
 
 version = "1.0.0"
-
-// Java and Kotlin compile for the same JVM whatever JDK runs the build: Kotlin 2.2.20 has no JVM 25 target, and on
-// JDK 25 it falls back to 24 while Java stays at 25, which Gradle refuses.
-java {
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
-}
-kotlin {
-    compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_21)
-    }
-}
 
 dependencies {
     implementation(compose.desktop.currentOs)

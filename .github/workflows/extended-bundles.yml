@@ -44,7 +44,7 @@ jobs:
 
       - name: Plugin to the local repository
         working-directory: gradle-plugins
-        run: ./gradlew --no-daemon -q :compose:publishToMavenLocal -Pdeploy.version=1.11.1-ext.1-dev -Pcompose.version=1.11.1-ext.1 -Pcompose.material3.version=1.11.1-ext.1
+        run: ./gradlew --no-daemon -q :compose:publishToMavenLocal :jdk-version-probe:publishToMavenLocal -Pdeploy.version=1.11.1-ext.1-dev -Pcompose.version=1.11.1-ext.1 -Pcompose.material3.version=1.11.1-ext.1
 
       - name: Build the Flatpak
         working-directory: extended/gradle-plugin-kn/samples/hello-bundles
@@ -103,7 +103,7 @@ jobs:
       - name: Plugin to the local repository
         working-directory: gradle-plugins
         shell: bash
-        run: ./gradlew --no-daemon -q :compose:publishToMavenLocal -Pdeploy.version=1.11.1-ext.1-dev -Pcompose.version=1.11.1-ext.1 -Pcompose.material3.version=1.11.1-ext.1
+        run: ./gradlew --no-daemon -q :compose:publishToMavenLocal :jdk-version-probe:publishToMavenLocal -Pdeploy.version=1.11.1-ext.1-dev -Pcompose.version=1.11.1-ext.1 -Pcompose.material3.version=1.11.1-ext.1
 
       - name: Build the MSIX and run the certification kit
         working-directory: extended/gradle-plugin-kn/samples/hello-bundles

@@ -1,21 +1,27 @@
-# Publishes the Gradle plugins: every merge into extended to GitHub Packages as a dev build,
-# and a release tag to Maven Central (through the Sonatype Central Portal, with the plugin
-# marker artifacts). The Gradle Plugin Portal is not used: it refused the plugin, a fork of
-# org.jetbrains.compose, so users add mavenCentral() to pluginManagement.repositories.
+# Publishes the Gradle plugins: a dev build of extended to GitHub Packages, and a release tag
+# to Maven Central (through the Sonatype Central Portal, with the plugin marker artifacts). The
+# Gradle Plugin Portal is not used: it refused the plugin, a fork of org.jetbrains.compose, so
+# users add mavenCentral() to pluginManagement.repositories.
+#
+# Started by hand only (workflow_dispatch): no push, tag or pull request starts it (owner's
+# rule for every workflow of the organization, #86). A merge into extended therefore publishes
+# nothing until someone runs mode dev, and a release tag publishes nothing until someone runs
+# the workflow naming it.
 #
 # Three modes, one set of jobs:
-# - dev (a push to extended, or a manual run with mode dev on extended, which the core fork's
-#   dev publish starts for each of its builds): builds every publication at
+# - dev (a manual run with mode dev on extended, which the core fork's dev publish also starts
+#   for each of its builds): builds every publication at
 #   <deploy.version>-dev.<this commit>.<core commit>, checks it, applies the plugin by its ID
 #   from it, and uploads it to GitHub Packages,
 #   https://maven.pkg.github.com/thisisthepy/compose-multiplatform-extended. Not signed. The
-#   plugin's aliases name the core fork's dev build of <core commit>: the one named by the
-#   core_commit input, or else the core fork's latest successful dev publish, so every plugin
-#   dev build names libraries that exist.
-# - dry run (a pull request, or a manual run with no tag): builds both, checks the dev build,
+#   plugin's aliases name the core fork's dev build of <core commit>, the core_commit input. A
+#   dev run without it fails: the core fork's dev publish is a manual run too, so there is no
+#   "latest dev publish" this workflow could find by itself, and a plugin dev build must name
+#   libraries that exist.
+# - dry run (a manual run with no tag and mode dry-run, on any branch): builds both, checks the dev build,
 #   and checks the Central bundle signed with a key made in the job and thrown away after,
 #   plugin markers included. Nothing is uploaded.
-# - release (a tag v<version>, or a manual run naming one): the Central bundle, signed with the
+# - release (a manual run naming a tag v<version>): the Central bundle, signed with the
 #   release key, uploaded to the Central Portal. The tag must sit on a
 #   merge commit on extended's first-parent line and name deploy.version: merging into
 #   extended is the release, and that merge is the owner's.
@@ -29,11 +35,6 @@
 name: Extended publish
 
 on:
-  push:
-    branches:
-      - extended
-    tags:
-      - 'v*-ext.*'
   workflow_dispatch:
     inputs:
       tag:
@@ -51,19 +52,13 @@ on:
         options: [ dry-run, dev ]
         default: dry-run
       core_commit:
-        description: The core fork commit whose dev build the plugin's aliases name. Empty takes its latest dev publish.
+        description: The core fork commit whose dev build the plugin's aliases name. Required for mode dev; a dry run without it names gradle.properties' versions.
         required: false
         default: ''
-  pull_request:
-    paths:
-      - extended/publish/**
-      - gradle-plugins/**
-      - '!gradle-plugins/compose/src/test/**'
-      - .github/workflows/extended-publish.yml
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || inputs.tag || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ inputs.tag || github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -104,24 +99,18 @@ jobs:
         id: plan
         shell: bash
         env:
-          EVENT: ${{ github.event_name }}
           INPUT_TAG: ${{ inputs.tag }}
           INPUT_MODE: ${{ inputs.mode }}
         run: |
           set -euo pipefail
           read_version() { sed -n 's/^deploy\.version=//p'; }
-          tag=""
-          if [[ "$EVENT" == push && "$GITHUB_REF" == refs/tags/* ]]; then
-            tag="${GITHUB_REF#refs/tags/}"
-          elif [[ "$EVENT" == workflow_dispatch && -n "$INPUT_TAG" ]]; then
-            tag="$INPUT_TAG"
-          fi
+          tag="$INPUT_TAG"
           suffix="-dev.$(git rev-parse --short=10 "$GITHUB_SHA")"
-          if [[ "$EVENT" == workflow_dispatch && "$INPUT_MODE" == dev && "$GITHUB_REF" != refs/heads/extended ]]; then
+          if [[ "$INPUT_MODE" == dev && "$GITHUB_REF" != refs/heads/extended ]]; then
             echo "::error::a dev build is published from extended only, not $GITHUB_REF"
             exit 1
           fi
-          if [[ ( "$EVENT" == push && "$GITHUB_REF" == refs/heads/extended ) || ( "$EVENT" == workflow_dispatch && "$INPUT_MODE" == dev && -z "$tag" ) ]]; then
+          if [[ "$INPUT_MODE" == dev && -z "$tag" ]]; then
             version="$(read_version < gradle-plugins/gradle.properties)"
             echo "dev build of $GITHUB_SHA: $version$suffix"
             { echo "central=false"; echo "dev=true"; echo "release=false"; echo "ref=$GITHUB_SHA"
@@ -159,14 +148,14 @@ jobs:
             echo "version=$version"; echo "suffix="; } >> "$GITHUB_OUTPUT"
 
       # Which core dev build the plugin's dev build names, and that build's versions. The core
-      # fork is public, so the workflow's own token reads its runs and files.
+      # fork is public, so the workflow's own token reads its files.
       - name: Find the core fork's dev build
         id: core
         if: steps.plan.outputs.dev == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          EVENT: ${{ github.event_name }}
+          DRY_RUN: ${{ steps.plan.outputs.central }}
           INPUT_CORE: ${{ inputs.core_commit }}
           SUFFIX: ${{ steps.plan.outputs.suffix }}
         run: |
@@ -174,15 +163,11 @@ jobs:
           core=thisisthepy/compose-multiplatform-core-extended
           commit="$INPUT_CORE"
           if [[ -z "$commit" ]]; then
-            commit="$(gh api "repos/$core/actions/workflows/extended-publish.yml/runs?branch=extended&event=push&status=success&per_page=1" \
-              -q '.workflow_runs[0].head_sha // empty' || true)"
-          fi
-          if [[ -z "$commit" ]]; then
-            if [[ "$EVENT" == pull_request ]]; then
-              echo "::notice::the core fork has no dev publish yet; this dry run's plugin names gradle.properties' Compose versions"
+            if [[ "$DRY_RUN" == true ]]; then
+              echo "::notice::no core_commit given; this dry run's plugin names gradle.properties' Compose versions"
               exit 0
             fi
-            echo "::error::the core fork has no successful dev publish to name; a plugin dev build would name libraries that do not exist"
+            echo "::error::mode dev needs the core_commit input: the core fork commit whose dev build (published by a manual run there) this plugin's aliases name"
             exit 1
           fi
           properties="$(gh api "repos/$core/contents/gradle.properties?ref=$commit" -q .content | base64 -d)"

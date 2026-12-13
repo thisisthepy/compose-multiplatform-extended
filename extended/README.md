@@ -404,12 +404,13 @@ released, publish them from the core fork first (`extended/compose/publish-local
 
 ## Dev builds on GitHub Packages
 
-Every merge into `extended` publishes the plugin, its marker and the libraries beside it to
+A manual run of the publish workflow with mode `dev` on `extended` (no merge starts it: the
+organization's workflows are started by hand) publishes the plugin, its marker and the libraries beside it to
 GitHub Packages as `<deploy.version>-dev.<commit>.<core commit>`: the first ten characters of
 this repository's merge commit, then of the core fork commit whose dev build the plugin's
 aliases name (`1.13.0-rc01-ext.2-dev.0123456789.abcdef0123`, for example). That core build is the
-core fork's latest successful dev publish when the plugin is built, and each core dev publish
-also starts a plugin dev build against itself, so every plugin dev build names Compose
+one the run names in its `core_commit` input (a dev run without it fails), and each core dev publish
+starts a plugin dev build against itself that way, so every plugin dev build names Compose
 libraries that exist on GitHub Packages. `.github/workflows/extended-publish.yml` does it, and
 checks the build before uploading: no fork version without the suffix, every plugin ID
 applied from the build alone, and the versions the plugin carries inside. Not signed.

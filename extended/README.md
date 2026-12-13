@@ -99,8 +99,9 @@ so. Its integration tests run on Gradle 8.13 with AGP 8.13.2 and
 on Gradle 9.5.0 with AGP 9.2.0.
 
 An Android target needs AGP 9.1.0 or later, which needs Gradle 9.3.1 or later: Compose 1.13's Android
-artifacts say so in their AAR metadata, and AGP 8 stops the build at `checkAarMetadata`. On Gradle 8.13
-the desktop and Kotlin/Native targets build; Android does not.
+artifacts say so in their AAR metadata. A build that runs an Android task of a project on an older AGP
+stops with a message from the plugin that names this range. On Gradle 8.13 the desktop, iOS and web
+targets build, also in a project that has an Android target; Android does not.
 
 ## The three ways to ship
 

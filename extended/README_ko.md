@@ -71,8 +71,9 @@ cd gradle-plugins
 AGP 9.2.0 에서 돈다.
 
 Android 타깃은 AGP 9.1.0 이상이 필요하고, AGP 9.1 은 Gradle 9.3.1 이상이 필요하다. Compose 1.13 의
-Android 아티팩트가 AAR 메타데이터에 그렇게 적어 두었고, AGP 8 은 `checkAarMetadata` 에서 빌드를 멈춘다.
-Gradle 8.13 에서는 데스크톱과 Kotlin/Native 타깃이 빌드되고 Android 는 빌드되지 않는다.
+Android 아티팩트가 AAR 메타데이터에 그렇게 적어 두었다. 그보다 낮은 AGP 로 프로젝트의 Android 태스크를
+실행하는 빌드는 플러그인이 이 범위를 알리는 메시지와 함께 멈춘다. Gradle 8.13 에서는 데스크톱, iOS, 웹
+타깃이 빌드되고(Android 타깃이 함께 있는 프로젝트에서도), Android 는 빌드되지 않는다.
 
 ## 출하하는 세 가지 방법
 

@@ -11,7 +11,7 @@ import org.jetbrains.compose.resources.XmlValuesConverterTask
 import org.jetbrains.compose.test.utils.GradlePluginTestBase
 import org.jetbrains.compose.test.utils.TestProject
 import org.jetbrains.compose.test.utils.assertEqualTextFiles
-import org.jetbrains.compose.test.utils.assumeAgpBuildsComposeAndroid
+import org.jetbrains.compose.test.utils.androidStopsBelowAgp910
 import org.jetbrains.compose.test.utils.assertNotEqualTextFiles
 import org.jetbrains.compose.test.utils.checkExists
 import org.jetbrains.compose.test.utils.checkNotExists
@@ -441,10 +441,10 @@ class ResourcesTest : GradlePluginTestBase() {
 
     @Test
     fun testAndroidAppWithResources() {
-        assumeAgpBuildsComposeAndroid()
         //FIXME delete the filter when https://issuetracker.google.com/456657404 is fixed
         Assumptions.assumeFalse { currentOS == OS.Windows }
         with(testProject("misc/androidAppWithResources", defaultTestEnvironment)) {
+            if (androidStopsBelowAgp910(":appModule:assembleDebug")) return
             gradle(":appModule:assembleDebug").checks {
                 check.logContains("Configure compose resources with KotlinMultiplatformAndroidComponentsExtension")
 
@@ -462,10 +462,10 @@ class ResourcesTest : GradlePluginTestBase() {
         // Valid for AGP < 9.0.0 only
         // https://youtrack.jetbrains.com/issue/CMP-7170
         Assumptions.assumeTrue { Version.fromString(defaultTestEnvironment.agpVersion).major < 9 }
-        // No AGP satisfies both this and Compose 1.13's AAR metadata (AGP 9.1.0 or higher), so the
-        // test is skipped on every cell while the plugin's Compose is 1.13.
-        assumeAgpBuildsComposeAndroid()
+        // No AGP satisfies both this and Compose 1.13's AAR metadata (AGP 9.1.0 or higher), so while
+        // the plugin's Compose is 1.13 the test checks that the build stops with the plugin's message.
         with(testProject("misc/oldAndroidTargetAppWithResources", defaultTestEnvironment)) {
+            if (androidStopsBelowAgp910(":appModule:compileDebugSources")) return
             //AndroidStudio previews call `compileDebugSources` task
             gradle(":appModule:compileDebugSources").checks {
                 check.taskSuccessful(":appModule:packageDebugResources")
@@ -547,7 +547,9 @@ class ResourcesTest : GradlePluginTestBase() {
 
         //FIXME delete the filter when https://issuetracker.google.com/456657404 is fixed
         val skipAndroidCheck = currentOS == OS.Windows
-        if (!skipAndroidCheck) {
+        // (on an AGP older than 9.1.0 the Android build stops with the plugin's message, #78; the
+        // desktop and web builds below run all the same)
+        if (!skipAndroidCheck && !androidStopsBelowAgp910(":androidApp:assemble")) {
             gradle(":androidApp:assemble").checks {
                 check.taskSuccessful(":sharedUI:copyAndroidMainComposeResourcesToAndroidAssets")
 

@@ -42,4 +42,16 @@ class NativeImageConfigurationCacheTest : GradlePluginTestBase() {
             check.logContains("Reusing configuration cache.")
         }
     }
+
+    /** With files to stage, packageApplication is the staged directory, and its copy specs are stored too. */
+    @Test
+    fun stagedPackageApplicationIsStoredAndReused() = with(project()) {
+        gradle("packageApplication", "-Pstage=1", "--dry-run").checks {
+            check.logContains(":stageNativeImage SKIPPED")
+            check.logContains("Configuration cache entry stored.")
+        }
+        gradle("packageApplication", "-Pstage=1", "--dry-run").checks {
+            check.logContains("Reusing configuration cache.")
+        }
+    }
 }

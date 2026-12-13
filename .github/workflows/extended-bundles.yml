@@ -56,10 +56,12 @@ jobs:
           bundle="$(ls main/flatpak/bundle/*.flatpak)"
           echo "Flatpak bundle: $bundle"
           (cd "$(dirname "$bundle")" && sha256sum -c "$(basename "$bundle").sha256")
-          manifest="$(ls main/flatpak/manifest/*.json | head -1)"
+          manifest="$(find main/flatpak/manifest -maxdepth 1 -name '*.json' | sort | head -1)"
           cat "$manifest"
           appstreamcli validate --no-net --explain main/flatpak/manifest/packaging/*.metainfo.xml
           desktop-file-validate main/flatpak/manifest/packaging/*.desktop
+          # The script below is for the inner bash: its $status and $? are not for this shell to expand.
+          # shellcheck disable=SC2016
           dbus-run-session -- bash -c '
             set -e
             flatpak --user install --noninteractive --bundle "'"$bundle"'"

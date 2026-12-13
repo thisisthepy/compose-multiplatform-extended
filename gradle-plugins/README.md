@@ -5,7 +5,7 @@ sit beside JetBrains' `org.jetbrains.compose` without either replacing the other
 
 * plugin ID: `org.thisisthepy.compose` (marker `org.thisisthepy.compose:org.thisisthepy.compose.gradle.plugin`)
 * artifact: `org.thisisthepy.compose:compose-gradle-plugin`
-* version: `<upstream version>-ext.<N>`, for example `1.11.1-ext.1`; `-ext.<N>-dev` for a local build
+* version: `<upstream version>-ext.<N>`, for example `1.13.0-rc01-ext.2`; `-ext.<N>-dev` for a local build
 
 The implementation class and the `compose { }` DSL are JetBrains' unchanged. The library
 aliases (`compose.desktop.currentOs`, `compose.material3` and the rest) resolve to

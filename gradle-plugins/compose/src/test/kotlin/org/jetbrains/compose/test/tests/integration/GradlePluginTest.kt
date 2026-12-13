@@ -14,6 +14,7 @@ import org.jetbrains.compose.desktop.ui.tooling.preview.rpc.receiveConfigFromGra
 import org.jetbrains.compose.internal.Version
 import org.jetbrains.compose.newComposeCompilerError
 import org.jetbrains.compose.test.utils.GradlePluginTestBase
+import org.jetbrains.compose.test.utils.androidStopsBelowAgp910
 import org.jetbrains.compose.test.utils.checkExists
 import org.jetbrains.compose.test.utils.checks
 import org.junit.jupiter.api.Assumptions
@@ -83,6 +84,8 @@ class GradlePluginTest : GradlePluginTestBase() {
         Assumptions.assumeTrue(defaultTestEnvironment.parsedGradleVersion >= GradleVersion.version("8.10.2"))
         Assumptions.assumeTrue(Version.fromString(defaultTestEnvironment.agpVersion) >= Version.fromString("8.8.0-alpha08"))
         with(testProject("application/newAndroidTarget")) {
+            // Below Android Gradle plugin 9.1.0 the plugin stops an Android build with its message.
+            if (androidStopsBelowAgp910("build")) return
             gradle("build", "--dry-run").checks {
             }
         }

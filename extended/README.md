@@ -365,6 +365,12 @@ The plugin is published under this fork's own name, so that it can sit beside Je
 - artifact: `org.thisisthepy.compose:compose-gradle-plugin`
 - version: `<upstream version>-ext.<N>`, `1.13.0-rc01-ext.2` by default (`gradle-plugins/gradle.properties`);
   `-ext.<N>-dev` for a local build. The probes and samples use `1.13.0-rc01-ext.2-dev`.
+- do not use Compose `1.11.1-ext.1` or `1.11.1-ext.2` from Maven Central: their POMs lack the
+  marker that makes Gradle read the module metadata, so the libraries resolve to nothing and the
+  code compiles without Compose (`Unresolved reference 'androidx'`). `1.11.1-ext.3` and later,
+  and `1.13.0-rc01-ext.2`, are fine ([#94](https://github.com/thisisthepy/compose-multiplatform-extended/issues/94)).
+  Some samples here still name `1.11.1-ext.1`; their workflows take it from a local build of the
+  core fork, where it resolves.
 - the aliases (`compose.desktop.currentOs`, `compose.foundation`, `compose.material3` and the rest)
   resolve to compose-multiplatform-core-extended's `org.thisisthepy.compose.*` libraries at
   `-Pcompose.version` and `-Pcompose.material3.version` (`1.13.0-rc01-ext.2`).

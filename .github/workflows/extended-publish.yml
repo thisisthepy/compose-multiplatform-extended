@@ -64,6 +64,11 @@ permissions:
   contents: read
 
 env:
+  # Maven Central answers this account's runners with 429 at times. Gradle tries a request three
+  # times, a second apart, and then drops the repository for the build; here it tries eight times
+  # and starts four seconds apart (#96).
+  GRADLE_OPTS: >-
+    -Dorg.gradle.internal.repository.max.tentatives=8 -Dorg.gradle.internal.repository.initial.backoff=4000 -Dorg.gradle.internal.network.retry.max.attempts=8 -Dorg.gradle.internal.network.retry.initial.backOff=4000
   # The coordinates every build must carry. Every plugin a jar declares must also have its
   # marker in the bundle, which the check finds by itself.
   REQUIRED: >-

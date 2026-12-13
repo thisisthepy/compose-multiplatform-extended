@@ -26,5 +26,5 @@ components/gradlew -p extended/components publishToMavenLocal
 
 `-Pcompose.version=<version>` builds against another Compose than
 `gradle-plugins/gradle.properties` names. The Apple targets are built on macOS only.
-`-Pcomponents.without=js` (or `wasmJs`, or both) leaves a web target out, for a Compose that has
-no variant for it.
+`-Pcomponents.without=js,wasmJs` leaves targets out, for a Compose that has no variant for them:
+any of `js`, `wasmJs`, `iosArm64`, `iosSimulatorArm64` and `macosArm64`.

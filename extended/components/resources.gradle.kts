@@ -31,11 +31,14 @@ val composeVersion: String = providers.gradleProperty("compose.version").orNull
     }.getProperty("compose.version")
 val forkGroup = "org.thisisthepy.compose"
 
-// Targets left out, comma separated (js, wasmJs): for a Compose that has no such variant, as
-// 1.13.0-rc01-ext.2 on Maven Central has none for JS. The module is then published without them.
+// Targets left out, comma separated: for a Compose that has no such variant, as
+// 1.13.0-rc01-ext.2 on Maven Central has none for JS and a desktop-only build of the core fork
+// has none for iOS or the web. The module is then published without them. The desktop and
+// Android are always built.
+val optionalTargets = listOf("js", "wasmJs", "iosArm64", "iosSimulatorArm64", "macosArm64")
 val without: List<String> = providers.gradleProperty("components.without").orNull
     ?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
-require(without.all { it == "js" || it == "wasmJs" }) { "components.without takes js and wasmJs, not $without" }
+require(optionalTargets.containsAll(without)) { "components.without takes $optionalTargets, not $without" }
 
 // The skiko the Compose in use is built with, read from Compose itself: what its macosArm64
 // ui-graphics asks for. Nothing in this repository names a skiko version.
@@ -87,8 +90,8 @@ kotlin {
             }
         }
     }
-    iosArm64()
-    iosSimulatorArm64()
+    if ("iosArm64" !in without) iosArm64()
+    if ("iosSimulatorArm64" !in without) iosSimulatorArm64()
     if ("js" !in without) {
         js {
             browser()
@@ -100,7 +103,7 @@ kotlin {
             browser()
         }
     }
-    macosArm64()
+    if ("macosArm64" !in without) macosArm64()
 
     applyDefaultHierarchyTemplate()
     sourceSets {
@@ -150,11 +153,11 @@ kotlin {
                 compileOnly(libs.androidx.test.monitor)
             }
         }
-        val nativeMain by getting {
+        // Absent when every native target, or both web targets, are left out.
+        findByName("nativeMain")?.apply {
             dependsOn(skikoMain)
             dependsOn(blockingMain)
         }
-        // Absent when both web targets are left out.
         findByName("webMain")?.apply {
             dependsOn(skikoMain)
             dependencies {

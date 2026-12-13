@@ -94,9 +94,10 @@ jobs:
           github-token: ${{ github.token }}
       # The plugin resolves components-resources as the fork's, which no repository has yet:
       # extended/components builds it against the Compose the tests use (gradle.properties'
-      # compose.version, or the input). The Apple targets are built on macOS only. A web target that Compose
-      # has no variant for is left out, so that the other targets are still published: the web
-      # tests of that target then fail on the missing variant, as they do without this step.
+      # compose.version, or the input). The Apple targets are built on macOS only. A target that Compose
+      # has no variant for (the web ones, iOS, macOS) is left out, so that the other targets are
+      # still published: the tests of that target then fail on the missing variant, as they do
+      # without this step.
       - name: Publish the fork's components-resources to the local Maven repository
         shell: bash
         run: |
@@ -109,14 +110,22 @@ jobs:
             metadata="$(curl -fsS "https://repo1.maven.org/maven2/$module")"
           fi
           without=()
-          for target in js wasmJs; do
+          for target in js wasmJs iosArm64 iosSimulatorArm64 macosArm64; do
             if ! grep -q "\"${target}ApiElements" <<< "$metadata"; then
               echo "::warning::Compose $version has no $target variant: components-resources is published without it"
               without+=("$target")
             fi
           done
           joined="$(IFS=,; echo "${without[*]-}")"
-          components/gradlew -p extended/components --no-daemon publishToMavenLocal "-Pcompose.version=$version" "-Pcomponents.without=$joined"
+          # Maven Central answers this account's runners with 429 at times (runs 49172941106,
+          # 49172928135): a failed build is tried again after a pause, three times in all.
+          for attempt in 1 2 3; do
+            if components/gradlew -p extended/components --no-daemon publishToMavenLocal "-Pcompose.version=$version" "-Pcomponents.without=$joined"; then
+              exit 0
+            fi
+            [[ "$attempt" == 3 ]] || { echo "::warning::publishing components-resources failed (attempt $attempt), again in 90 s"; sleep 90; }
+          done
+          exit 1
       - name: Run the integration tests
         shell: bash
         working-directory: ${{ runner.os == 'Windows' && 'X:\gradle-plugins' || 'gradle-plugins' }}

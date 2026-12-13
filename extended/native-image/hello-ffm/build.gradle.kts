@@ -25,6 +25,16 @@ dependencies {
     implementation("org.thisisthepy.compose.window:common:1.11.1-ext.1")
     implementation("org.thisisthepy.compose.window:$windowArtifact:1.11.1-ext.1")
     implementation(compose.desktop.currentOs)
+    // skiko-awt with the AWT switch, from compose-multiplatform-core-extended's
+    // extended/skiko/build-skiko-awt.sh, as hello-awtfree takes it: packageNativeImage refuses an
+    // AwtFree image whose skiko-awt has no switch.
+    implementation("org.thisisthepy.compose.skiko:skiko-awt:1.11.1-ext.1")
+}
+
+configurations.all {
+    resolutionStrategy.capabilitiesResolution.withCapability("org.jetbrains.skiko:skiko-awt") {
+        select("org.thisisthepy.compose.skiko:skiko-awt:1.11.1-ext.1")
+    }
 }
 
 // ffm-lib is compiled for Java 22, the first release with the final FFM API; this module is

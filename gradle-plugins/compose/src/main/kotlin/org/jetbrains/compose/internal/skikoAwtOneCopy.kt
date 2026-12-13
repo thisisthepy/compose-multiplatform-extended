@@ -34,8 +34,13 @@ internal fun Project.keepOneSkikoAwt() {
         val version = details.id.version
         details.allVariants { variant ->
             variant.withCapabilities { capabilities ->
-                capabilities.addCapability(forkGroup, SKIKO_AWT, version)
-                capabilities.addCapability(JETBRAINS_SKIKO_GROUP, SKIKO_AWT, version)
+                // A module the core fork published with JetBrains' capability already in its metadata
+                // (skiko-awt 1.11.1-ext.1 declares org.jetbrains.skiko:skiko-awt:0.144.6.1) keeps it:
+                // adding it again at another version fails the resolution ("Cannot add capability ...
+                // because it's already defined with version ...", #88).
+                fun has(group: String) = capabilities.capabilities.any { it.group == group && it.name == SKIKO_AWT }
+                if (!has(forkGroup)) capabilities.addCapability(forkGroup, SKIKO_AWT, version)
+                if (!has(JETBRAINS_SKIKO_GROUP)) capabilities.addCapability(JETBRAINS_SKIKO_GROUP, SKIKO_AWT, version)
             }
         }
     }

@@ -50,8 +50,25 @@ nothing in the executable that the application does not use.
 
 ## Install
 
-The fork is not on a public repository yet. Publish the core fork's Compose and then the plugin
-to your local Maven repository, and put `mavenLocal()` ahead of the Gradle Plugin Portal:
+The plugin and the Compose libraries are on Maven Central, not on the Gradle Plugin Portal (the
+Portal does not accept a fork of an active plugin). The newest plugin on Central is
+`1.11.1-ext.3`. The `1.13.0-rc01-ext.2` libraries are on Central too, but the plugin of that
+version is not released yet: build it locally as shown below. Add `mavenCentral()` to the
+plugin repositories:
+
+```kotlin
+// settings.gradle.kts
+pluginManagement {
+    repositories { mavenCentral(); gradlePluginPortal(); google() }
+}
+dependencyResolutionManagement {
+    repositories { mavenCentral(); google() }
+}
+```
+
+To use an unreleased build instead (today that includes `1.13.0-rc01-ext.2`), publish the core
+fork's Compose and then the plugin to your local Maven repository, put `mavenLocal()` first in
+both lists, and name the version you published (`1.13.0-rc01-ext.2-dev` here):
 
 ```sh
 # in a checkout of compose-multiplatform-core-extended, branch extended
@@ -64,21 +81,11 @@ cd gradle-plugins
 ```
 
 ```kotlin
-// settings.gradle.kts
-pluginManagement {
-    repositories { mavenLocal(); gradlePluginPortal(); mavenCentral(); google() }
-}
-dependencyResolutionManagement {
-    repositories { mavenLocal(); mavenCentral(); google() }
-}
-```
-
-```kotlin
 // build.gradle.kts
 plugins {
     kotlin("jvm") version "2.2.20"
     kotlin("plugin.compose") version "2.2.20"
-    id("org.thisisthepy.compose") version "1.13.0-rc01-ext.2-dev"
+    id("org.thisisthepy.compose") version "1.11.1-ext.3"   // or the version you published locally
 }
 ```
 
@@ -87,7 +94,8 @@ either replacing the other. See [The Gradle plugin](#the-gradle-plugin).
 
 ### Gradle and the Android Gradle plugin
 
-The plugin runs on Gradle 8.13 and later. Its integration tests run on Gradle 8.13 with AGP 8.13.2 and
+The plugin runs on Gradle 8.13 and later, and stops a build on an older Gradle with a message that says
+so. Its integration tests run on Gradle 8.13 with AGP 8.13.2 and
 on Gradle 9.5.0 with AGP 9.2.0.
 
 An Android target needs AGP 9.1.0 or later, which needs Gradle 9.3.1 or later: Compose 1.13's Android
@@ -397,18 +405,19 @@ plugins {
 }
 ```
 
-The libraries the aliases name are not on a public repository yet; publish them from the core
-fork first (`extended/compose/publish-local.sh`, see the core fork's
+The libraries the aliases name are on Maven Central. To use a build of them that is not
+released, publish them from the core fork first (`extended/compose/publish-local.sh`, see the core fork's
 [Maven coordinates](https://github.com/thisisthepy/compose-multiplatform-core-extended/blob/extended/extended/README.md#maven-coordinates)).
 
 ## Dev builds on GitHub Packages
 
-Every merge into `extended` publishes the plugin, its marker and the libraries beside it to
+A manual run of the publish workflow with mode `dev` on `extended` (no merge starts it: the
+organization's workflows are started by hand) publishes the plugin, its marker and the libraries beside it to
 GitHub Packages as `<deploy.version>-dev.<commit>.<core commit>`: the first ten characters of
 this repository's merge commit, then of the core fork commit whose dev build the plugin's
 aliases name (`1.13.0-rc01-ext.2-dev.0123456789.abcdef0123`, for example). That core build is the
-core fork's latest successful dev publish when the plugin is built, and each core dev publish
-also starts a plugin dev build against itself, so every plugin dev build names Compose
+one the run names in its `core_commit` input (a dev run without it fails), and each core dev publish
+starts a plugin dev build against itself that way, so every plugin dev build names Compose
 libraries that exist on GitHub Packages. `.github/workflows/extended-publish.yml` does it, and
 checks the build before uploading: no fork version without the suffix, every plugin ID
 applied from the build alone, and the versions the plugin carries inside. Not signed.

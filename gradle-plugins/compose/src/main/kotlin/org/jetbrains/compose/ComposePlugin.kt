@@ -20,6 +20,7 @@ import org.jetbrains.compose.desktop.preview.internal.initializePreview
 import org.jetbrains.compose.experimental.internal.configureExperimentalTargetsFlagsCheck
 import org.jetbrains.compose.internal.KOTLIN_MPP_PLUGIN_ID
 import org.jetbrains.compose.internal.keepOneSkikoAwt
+import org.jetbrains.compose.internal.requireSupportedGradle
 import org.jetbrains.compose.internal.useForkForJetBrainsCompose
 import org.jetbrains.compose.internal.mppExt
 import org.jetbrains.compose.internal.utils.currentTarget
@@ -34,6 +35,7 @@ internal val composeMaterial3Version get() = ComposeBuildConfig.composeMaterial3
 
 abstract class ComposePlugin : Plugin<Project> {
     override fun apply(project: Project) {
+        requireSupportedGradle()
         val composeExtension = project.extensions.create("compose", ComposeExtension::class.java, project)
         val desktopExtension = composeExtension.extensions.create("desktop", DesktopExtension::class.java)
         val resourcesExtension = composeExtension.extensions.create("resources", ResourcesExtension::class.java)

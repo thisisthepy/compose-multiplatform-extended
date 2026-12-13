@@ -31,8 +31,24 @@ AWT 없이 만들기 때문에 애플리케이션이 쓰지 않는 것은 실행
 
 ## 설치
 
-아직 공개 저장소에 없습니다. core 포크의 Compose 를, 그다음 플러그인을 로컬 Maven 저장소에 게시하고,
-`mavenLocal()` 을 Gradle Plugin Portal 보다 앞에 둡니다.
+플러그인과 Compose 라이브러리는 Maven Central 에 있습니다. Gradle Plugin Portal 에는 없습니다. 활성 플러그인의
+포크는 Portal 이 받지 않습니다. Central 에 있는 가장 새 플러그인은 `1.11.1-ext.3` 입니다. `1.13.0-rc01-ext.2`
+라이브러리도 Central 에 있지만 그 버전의 플러그인은 아직 나오지 않았으므로 아래처럼 로컬에서 빌드합니다.
+플러그인 저장소에 `mavenCentral()` 을 넣습니다.
+
+```kotlin
+// settings.gradle.kts
+pluginManagement {
+    repositories { mavenCentral(); gradlePluginPortal(); google() }
+}
+dependencyResolutionManagement {
+    repositories { mavenCentral(); google() }
+}
+```
+
+아직 나오지 않은 빌드(지금은 `1.13.0-rc01-ext.2` 포함)를 쓰려면 core 포크의 Compose 를, 그다음 플러그인을
+로컬 Maven 저장소에 게시하고, 두 목록 맨 앞에 `mavenLocal()` 을 두고, 게시한 버전(여기서는
+`1.13.0-rc01-ext.2-dev`)을 적습니다.
 
 ```sh
 # compose-multiplatform-core-extended 의 extended 브랜치 체크아웃에서
@@ -44,13 +60,14 @@ cd gradle-plugins
     -Pdeploy.version=1.13.0-rc01-ext.2-dev -Pcompose.version=1.13.0-rc01-ext.2
 ```
 
-`settings.gradle.kts` 와 `build.gradle.kts` 는 영어 README 의 Install 절과 같습니다. 플러그인 ID 는
+`build.gradle.kts` 는 영어 README 의 Install 절과 같습니다. 플러그인 ID 는
 `org.thisisthepy.compose` 입니다. 이 포크 자신의 ID 라서 JetBrains 의 `org.jetbrains.compose` 옆에 두어도
 어느 쪽도 다른 쪽을 대신하지 않습니다.
 
 ### Gradle 과 Android Gradle 플러그인
 
-플러그인은 Gradle 8.13 이상에서 동작한다. 통합 테스트는 Gradle 8.13 + AGP 8.13.2 와 Gradle 9.5.0 +
+플러그인은 Gradle 8.13 이상에서 동작하고, 그보다 낮은 Gradle 에서는 그 범위를 알리는 메시지와 함께
+빌드를 멈춘다. 통합 테스트는 Gradle 8.13 + AGP 8.13.2 와 Gradle 9.5.0 +
 AGP 9.2.0 에서 돈다.
 
 Android 타깃은 AGP 9.1.0 이상이 필요하고, AGP 9.1 은 Gradle 9.3.1 이상이 필요하다. Compose 1.13 의
@@ -307,17 +324,18 @@ plugins {
 }
 ```
 
-별칭이 가리키는 라이브러리는 아직 공개 저장소에 없습니다. 먼저 core 포크에서 배포합니다
+별칭이 가리키는 라이브러리는 Maven Central 에 있습니다. 아직 나오지 않은 빌드를 쓰려면 먼저 core 포크에서 배포합니다
 (`extended/compose/publish-local.sh`, core 포크의
 [Maven 좌표](https://github.com/thisisthepy/compose-multiplatform-core-extended/blob/extended/extended/README_ko.md#maven-좌표) 참고).
 
 ## GitHub Packages 의 개발 빌드
 
-`extended` 에 병합할 때마다 플러그인과 그 마커, 함께 있는 라이브러리를 GitHub Packages 에
+배포 워크플로를 `extended` 에서 `dev` 모드로 직접 실행하면(병합으로는 시작되지 않습니다. 조직의 워크플로는
+모두 직접 실행합니다) 플러그인과 그 마커, 함께 있는 라이브러리를 GitHub Packages 에
 `<deploy.version>-dev.<commit>.<core commit>` 으로 배포합니다. 앞은 이 저장소 병합 커밋의 앞 열
 글자이고, 뒤는 플러그인의 별칭이 가리키는 core 포크 개발 빌드의 커밋입니다(예:
-`1.13.0-rc01-ext.2-dev.0123456789.abcdef0123`). 그 core 빌드는 플러그인을 빌드할 때 core 포크가 가장 최근에
-성공한 개발 배포이고, core 포크의 개발 배포도 끝날 때마다 자기를 가리키는 플러그인 개발 빌드를
+`1.13.0-rc01-ext.2-dev.0123456789.abcdef0123`). 그 core 빌드는 실행할 때 `core_commit` 입력으로
+지정한 것이고(없으면 dev 실행은 실패합니다), core 포크의 개발 배포도 끝날 때마다 그 입력으로 자기를 가리키는 플러그인 개발 빌드를
 시작합니다. 그래서 플러그인 개발 빌드는 늘 GitHub Packages 에 있는 Compose 라이브러리를 가리킵니다.
 `.github/workflows/extended-publish.yml` 이 이 일을 하며, 올리기 전에 빌드를 검사합니다. 접미사 없는 포크
 버전이 없는지, 모든 플러그인 ID 를 빌드만으로 적용할 수 있는지, 플러그인 안에 담긴 버전이 맞는지 봅니다.

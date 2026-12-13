@@ -434,8 +434,8 @@ jobs:
           out="$(find build/compose/native-image -mindepth 1 -maxdepth 1 -type d | head -1)"
           # Staging leaves packageNativeImage's output alone: still the one executable.
           ls -la "$out"
-          [ "$(ls -A "$out" | wc -l | tr -d ' ')" -eq 1 ]
-          name="$(ls -A "$out")"
+          [ "$(find "$out" -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ')" -eq 1 ]
+          name="$(basename "$(find "$out" -mindepth 1 -maxdepth 1)")"
           staged="build/compose/native-image-staged/$(basename "$out")"
           find "$staged" | sort
           run="$RUNNER_TEMP/ffm/app"; rm -rf "$RUNNER_TEMP/ffm"; mkdir -p "$RUNNER_TEMP/ffm"; cp -R "$staged" "$run"

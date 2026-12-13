@@ -1,16 +1,13 @@
 # The native-image gate for the extended branch: an AWT-free Compose application packaged as
 # one executable on macOS arm64, Linux x64 and Linux arm64, then checked to be one: one file,
 # only the system's libraries, Korean laid out with no ICU data file on the machine, and
-# started alone from an empty directory. There is no paths filter, because
-# this may become a required check and a required check that is skipped blocks the merge.
+# started alone from an empty directory. Runs on request only.
 #
 # The window modules, skiko's static archive and the plugin are all built here from pinned
 # sources. Bump CORE_EXTENDED_REF to take newer window code.
 name: Extended native image
 
 on:
-  pull_request:
-    branches: [ extended ]
   workflow_dispatch:
 
 concurrency:

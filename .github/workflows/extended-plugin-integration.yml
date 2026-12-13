@@ -8,11 +8,16 @@ on:
     inputs:
       core_artifact_run_id:
         description: >-
-          A run of extended-publish-local.yml (dev) in compose-multiplatform-core-extended. Its
+          A run of extended-publish-local.yml (dev) in compose-multiplatform-core-extended (or the
+          repository named below). Its
           org-thisisthepy-mac artifact, the fork's Compose as a Maven repository, is unpacked into
           the local Maven repository. Empty: Compose comes from Maven Central.
         required: false
         default: ''
+      core_artifact_repo:
+        description: 'The repository that run is in, the core fork or a fork of it.'
+        required: false
+        default: 'thisisthepy/compose-multiplatform-core-extended'
       compose_version:
         description: >-
           The Compose version of that run (1.13.0-rc01-ext.2-dev). Empty: gradle.properties'
@@ -77,14 +82,14 @@ jobs:
         run: |
           subst X: "$env:GITHUB_WORKSPACE"
       # A Compose that Maven Central does not have, such as a dev build with the JS variants:
-      # the core fork is public, so this workflow's own token reads its artifact.
+      # the core fork and its forks are public, so this workflow's own token reads the artifact.
       - name: The core fork's Compose to the local Maven repository
         if: inputs.core_artifact_run_id != ''
         uses: actions/download-artifact@v4
         with:
           name: org-thisisthepy-mac
           path: ~/.m2/repository/org/thisisthepy
-          repository: thisisthepy/compose-multiplatform-core-extended
+          repository: ${{ inputs.core_artifact_repo }}
           run-id: ${{ inputs.core_artifact_run_id }}
           github-token: ${{ github.token }}
       # The plugin resolves components-resources as the fork's, which no repository has yet:

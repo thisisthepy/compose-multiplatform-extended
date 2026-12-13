@@ -13,6 +13,8 @@
 import java.util.Properties
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
+import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 
 plugins {
     kotlin("multiplatform")
@@ -34,6 +36,26 @@ val forkGroup = "org.thisisthepy.compose"
 val without: List<String> = providers.gradleProperty("components.without").orNull
     ?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
 require(without.all { it == "js" || it == "wasmJs" }) { "components.without takes js and wasmJs, not $without" }
+
+// The skiko the Compose in use is built with, read from Compose itself: what its macosArm64
+// ui-graphics asks for. Nothing in this repository names a skiko version.
+val skikoOfCompose = provider {
+    val probe = configurations.detachedConfiguration(
+        dependencies.create("$forkGroup.ui:ui-graphics:$composeVersion")
+    ).apply {
+        attributes {
+            attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage::class.java, "kotlin-api"))
+            attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category::class.java, Category.LIBRARY))
+            attribute(KotlinPlatformType.attribute, KotlinPlatformType.native)
+            attribute(KotlinNativeTarget.konanTargetAttribute, "macos_arm64")
+        }
+    }
+    val skiko = probe.incoming.resolutionResult.allComponents
+        .mapNotNull { it.moduleVersion }
+        .firstOrNull { it.group == "org.jetbrains.skiko" && it.name == "skiko" }
+        ?: error("Compose $composeVersion's ui-graphics for macosArm64 names no org.jetbrains.skiko:skiko")
+    "org.jetbrains.skiko:skiko:${skiko.version}"
+}
 
 // Part of the klib's unique name (see settings.gradle.kts). The published group is set below.
 group = "components.resources"
@@ -141,6 +163,13 @@ kotlin {
         }
     }
 }
+
+// skikoMain uses org.jetbrains.skia directly. With JetBrains' Compose it comes with ui-graphics on
+// every target. The fork's ui-graphics brings org.jetbrains.skiko:skiko on the klib targets and
+// its own org.thisisthepy.compose.skiko:skiko-awt on the desktop, so no one module is common to
+// the targets of skikoMain and its metadata compilation finds no skia. Naming skiko here gives
+// it one. On a desktop classpath the plugin keeps one skiko-awt, the fork's (skikoAwtOneCopy.kt).
+dependencies.addProvider(kotlin.sourceSets.getByName("skikoMain").implementationConfigurationName, skikoOfCompose)
 
 publishing {
     publications.withType<MavenPublication>().all {

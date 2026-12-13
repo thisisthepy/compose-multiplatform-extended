@@ -17,6 +17,9 @@ import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinMetadataTarget
 import org.jetbrains.kotlin.tooling.core.withClosure
 import java.io.File
 
+private const val JETBRAINS_COMPONENTS_GROUP = "org.jetbrains.compose.components"
+private const val COMPONENTS_RESOURCES_MODULE = "components-resources"
+
 internal fun Project.configureComposeResourcesGeneration(
     kotlinExtension: KotlinProjectExtension,
     resClassSourceSetName: String,
@@ -36,7 +39,10 @@ internal fun Project.configureComposeResourcesGeneration(
                             getByName(commonSourceSet.apiConfigurationName).allDependencies
                 }.any { dep ->
                     val depStringNotation = dep.let { "${it.group}:${it.name}:${it.version}" }
-                    depStringNotation == ComposePlugin.CommonComponentsDependencies.resources
+                    // The fork's library, or JetBrains' at any version: the plugin resolves a
+                    // request for JetBrains' as the fork's (useForkForJetBrainsCompose).
+                    depStringNotation == ComposePlugin.CommonComponentsDependencies.resources ||
+                        (dep.group == JETBRAINS_COMPONENTS_GROUP && dep.name == COMPONENTS_RESOURCES_MODULE)
                 }
             }
 

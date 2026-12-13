@@ -262,7 +262,7 @@ def prune_unbuilt(out):
                     pruned.setdefault(where, set()).add(f"constraint on {text_of(dependency, 'artifactId')}")
                     changed = True
             if changed:
-                tree.write(pom_path, encoding="UTF-8", xml_declaration=True)
+                write_pom(tree, pom_path)
     for where, what in sorted(pruned.items()):
         print(f"prune {where}: {', '.join(sorted(what))}")
     print(f"pruned what is not staged from {len(pruned)} component(s)")
@@ -289,7 +289,7 @@ def rename_versions(out, suffix):
             if version_element is not None and version_element.text:
                 version_element.text = new(text_of(dependency, "groupId"), text_of(dependency, "artifactId"),
                                            version_element.text.strip())
-        tree.write(pom_path, encoding="UTF-8", xml_declaration=True)
+        write_pom(tree, pom_path)
 
         module_path = os.path.join(directory, old_stem + ".module")
         if os.path.isfile(module_path):
@@ -375,6 +375,34 @@ def text_of(parent, path):
     return (element.text or "").strip() if element is not None else ""
 
 
+# Gradle reads a component's .module only when its POM carries this comment; without it a
+# Kotlin Multiplatform root resolves to a module with no variants, and so to nothing. ElementTree
+# drops comments, so every POM this tool rewrites lost it: the plugin's 1.11.1-ext.3 on Maven
+# Central has a .module and no marker (compose-multiplatform-extended#94).
+GRADLE_METADATA_MARKER = "do_not_remove: published-with-gradle-metadata"
+
+
+def has_gradle_metadata_marker(pom_path):
+    with open(pom_path, encoding="utf-8") as f:
+        return GRADLE_METADATA_MARKER in f.read()
+
+
+def write_pom(tree, path):
+    """Writes a POM this tool changed, with the marker when the component has a .module."""
+    tree.write(path, encoding="UTF-8", xml_declaration=True)
+    if not os.path.isfile(path[:-len(".pom")] + ".module"):
+        return
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    if GRADLE_METADATA_MARKER in text:
+        return
+    start = text.index("<project")
+    end = text.index(">", start) + 1
+    text = f"{text[:end]}\n  <!-- {GRADLE_METADATA_MARKER} -->{text[end:]}"
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
 def complete_pom(path, artifact, url, project):
     tree = ET.parse(path)
     pom = tree.getroot()
@@ -402,7 +430,7 @@ def complete_pom(path, artifact, url, project):
     ET.SubElement(scm, q("developerConnection")).text = f"scm:git:ssh://git@github.com/{project}.git"
     ET.SubElement(scm, q("url")).text = url
     ET.indent(tree, space="  ")
-    tree.write(path, encoding="UTF-8", xml_declaration=True)
+    write_pom(tree, path)
     return text_of(pom, "packaging") or "jar"
 
 
@@ -535,6 +563,9 @@ def validate(out, version, required, verify, dev=None, unsigned=False):
         module = os.path.join(directory, f"{stem}.module")
         metadata = None
         if os.path.isfile(module):
+            if not has_gradle_metadata_marker(pom_path):
+                errors.append(f"{where}: has a .module, and its POM lacks the '{GRADLE_METADATA_MARKER}' "
+                              "comment, without which Gradle does not read it")
             errors += check_module(out, where, module, directory)
             try:
                 with open(module) as f:

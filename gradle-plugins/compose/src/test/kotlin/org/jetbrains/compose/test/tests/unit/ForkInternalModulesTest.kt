@@ -6,6 +6,7 @@
 package org.jetbrains.compose.test.tests.unit
 
 import org.jetbrains.compose.internal.forkPublishes
+import org.jetbrains.compose.internal.replacedOnKlibPlatforms
 import org.jetbrains.compose.internal.replacesJetBrainsCompose
 import org.junit.jupiter.api.Test
 import kotlin.test.assertFalse
@@ -52,9 +53,23 @@ class ForkInternalModulesTest {
 
     @Test
     fun whatTheForkDoesNotBuildIsNeverReplaced() {
-        assertFalse(forkPublishes("components", "components-resources", "1.13.0-rc01-ext.2"))
+        assertFalse(forkPublishes("components", "components-ui-tooling-preview", "1.13.0-rc01-ext.2"))
+        assertFalse(forkPublishes("components", "components-splitpane", "1.13.0-rc01-ext.2"))
         assertFalse(forkPublishes("html", "html-core", "1.13.0-rc01-ext.2"))
         assertTrue(forkPublishes("ui", "ui", "1.13.0-rc01-ext.2"))
+    }
+
+    /** extended/components builds it from 1.13; its klibs are the ones that depend on Compose's. */
+    @Test
+    fun componentsResourcesIsTheForksFrom113() {
+        assertTrue(forkPublishes("components", "components-resources", "1.13.0-rc01-ext.2"))
+        assertTrue(forkPublishes("components", "components-resources-wasmJs", "1.13.0-rc01-ext.2"))
+        assertTrue(forkPublishes("components", "components-resources-iosArm64", "1.13.0-rc01-ext.2-dev"))
+        assertFalse(forkPublishes("components", "components-resources", "1.11.1-ext.6"))
+        // Replaced on every platform, the klib ones included: nothing else is.
+        assertTrue(replacedOnKlibPlatforms("components"))
+        assertFalse(replacedOnKlibPlatforms("ui"))
+        assertFalse(replacedOnKlibPlatforms("runtime"))
     }
 
     /** A klib is linked by module name, so only jar platforms take the fork's modules for JetBrains'. */

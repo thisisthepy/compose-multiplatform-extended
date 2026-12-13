@@ -56,6 +56,12 @@ jobs:
         shell: pwsh
         run: |
           subst X: "$env:GITHUB_WORKSPACE"
+      # The plugin resolves components-resources as the fork's, which no repository has yet:
+      # extended/components builds it against the Compose the tests use (gradle.properties'
+      # compose.version). The Apple targets are built on macOS only.
+      - name: Publish the fork's components-resources to the local Maven repository
+        shell: bash
+        run: components/gradlew -p extended/components --no-daemon publishToMavenLocal
       - name: Run the integration tests
         shell: bash
         working-directory: ${{ runner.os == 'Windows' && 'X:\gradle-plugins' || 'gradle-plugins' }}

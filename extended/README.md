@@ -383,8 +383,17 @@ The plugin is published under this fork's own name, so that it can sit beside Je
   compiled with by name, the fork's klibs are named `org.thisisthepy.compose.*`, and a library
   built against JetBrains' klibs fails on them at run time with an `IrLinkageError`
   (compose-multiplatform-core-extended [#431](https://github.com/thisisthepy/compose-multiplatform-core-extended/issues/431)).
-- the components and Compose HTML stay JetBrains', at the upstream version (`1.11.1`), because
-  the core fork does not build them.
+- `components-resources` is the fork's from 1.13, on every platform:
+  `org.thisisthepy.compose.components:components-resources` at the Compose version, which
+  `compose.components.resources` names and which a request for JetBrains'
+  `org.jetbrains.compose.components:components-resources` is resolved as. JetBrains' own depends
+  on JetBrains' Compose klibs, and a JS or Wasm application that also has the fork's does not
+  link (`IrPropertySymbolImpl is already bound`). [`extended/components`](components/README.md)
+  builds it from upstream's sources.
+- the other components (`components-ui-tooling-preview`, the SplitPane, the animated image) and
+  Compose HTML stay JetBrains', at the upstream version (`1.13.0-rc01`): the first has no Compose
+  dependency and the next two are jars. Compose HTML is built on JetBrains' runtime klib and is
+  not for use beside the fork's Compose.
 - a desktop classpath gets one skiko-awt, the fork's (`org.thisisthepy.compose.skiko:skiko-awt`):
   JetBrains' natives depend on `org.jetbrains.skiko:skiko-awt` again, and the plugin resolves the
   two to the fork's. The dependency compatibility check compares a request for

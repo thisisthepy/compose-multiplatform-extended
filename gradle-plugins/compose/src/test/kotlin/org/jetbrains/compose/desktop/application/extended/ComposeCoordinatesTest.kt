@@ -13,8 +13,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 /**
- * The aliases name compose-multiplatform-core-extended's libraries, except the components and
- * Compose HTML, which that fork does not build and which stay JetBrains'.
+ * The aliases name the fork's libraries: compose-multiplatform-core-extended's Compose and this
+ * repository's components-resources. The other components and Compose HTML stay JetBrains'.
  */
 @Suppress("DEPRECATION")
 class ComposeCoordinatesTest {
@@ -42,10 +42,19 @@ class ComposeCoordinatesTest {
     }
 
     @Test
-    fun componentsStayJetBrainsAtTheUpstreamVersion() {
+    fun componentsResourcesIsTheForks() {
         assertEquals(
-            "org.jetbrains.compose.components:components-resources:$upstream",
+            "$fork.components:components-resources:$version",
             project.dependencies.compose("org.jetbrains.compose.components:components-resources"),
+        )
+        assertEquals("$fork.components:components-resources:$version", ComposePlugin.Dependencies(project).components.resources)
+    }
+
+    @Test
+    fun theOtherComponentsStayJetBrainsAtTheUpstreamVersion() {
+        assertEquals(
+            "org.jetbrains.compose.components:components-ui-tooling-preview:$upstream",
+            project.dependencies.compose("org.jetbrains.compose.components:components-ui-tooling-preview"),
         )
         assertEquals(version.replace(Regex("-ext\\.\\d+(-dev)?$"), ""), upstream)
     }

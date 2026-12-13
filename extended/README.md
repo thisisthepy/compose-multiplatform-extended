@@ -94,7 +94,8 @@ either replacing the other. See [The Gradle plugin](#the-gradle-plugin).
 
 ### Gradle and the Android Gradle plugin
 
-The plugin runs on Gradle 8.13 and later. Its integration tests run on Gradle 8.13 with AGP 8.13.2 and
+The plugin runs on Gradle 8.13 and later, and stops a build on an older Gradle with a message that says
+so. Its integration tests run on Gradle 8.13 with AGP 8.13.2 and
 on Gradle 9.5.0 with AGP 9.2.0.
 
 An Android target needs AGP 9.1.0 or later, which needs Gradle 9.3.1 or later: Compose 1.13's Android

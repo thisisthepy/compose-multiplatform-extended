@@ -1,8 +1,10 @@
 # Builds the Flatpak and MSIX target formats of the extended plugin from the
 # hello-bundles sample: the Flatpak on Ubuntu, the MSIX on Windows. The
 # plugin is built from this checkout and published to the local Maven repository, so what is
-# packaged is the code under review. The Compose libraries are the fork's 1.11.1-ext.1 from Maven
-# Central. Runs on request only.
+# packaged is the code under review. The Compose libraries are the fork's 1.11.1-ext.6 from Maven
+# Central. Not 1.11.1-ext.1: its POMs on Central lack the marker that makes Gradle read the module
+# metadata, so the root modules resolve to nothing and the sample compiles without Compose (run
+# 49157960808). Runs on request only.
 name: Extended bundles
 
 on:
@@ -46,12 +48,8 @@ jobs:
 
       - name: Plugin to the local repository
         working-directory: gradle-plugins
-        run: ./gradlew --no-daemon -q :compose:publishToMavenLocal :jdk-version-probe:publishToMavenLocal -Pdeploy.version=1.11.1-ext.1-dev -Pcompose.version=1.11.1-ext.1 -Pcompose.material3.version=1.11.1-ext.1
+        run: ./gradlew --no-daemon -q :compose:publishToMavenLocal :jdk-version-probe:publishToMavenLocal -Pdeploy.version=1.11.1-ext.1-dev -Pcompose.version=1.11.1-ext.6 -Pcompose.material3.version=1.11.1-ext.6
 
-      # Temporary, for run 49153758145: Main.kt compiled with no Compose package in sight.
-      - name: What the sample compiles against
-        working-directory: extended/gradle-plugin-kn/samples/hello-bundles
-        run: ./gradlew --no-daemon -q dependencies --configuration compileClasspath
       - name: Build the Flatpak
         working-directory: extended/gradle-plugin-kn/samples/hello-bundles
         run: dbus-run-session -- ./gradlew --no-daemon packageFlatpak --stacktrace
@@ -111,7 +109,7 @@ jobs:
       - name: Plugin to the local repository
         working-directory: gradle-plugins
         shell: bash
-        run: ./gradlew --no-daemon -q :compose:publishToMavenLocal :jdk-version-probe:publishToMavenLocal -Pdeploy.version=1.11.1-ext.1-dev -Pcompose.version=1.11.1-ext.1 -Pcompose.material3.version=1.11.1-ext.1
+        run: ./gradlew --no-daemon -q :compose:publishToMavenLocal :jdk-version-probe:publishToMavenLocal -Pdeploy.version=1.11.1-ext.1-dev -Pcompose.version=1.11.1-ext.6 -Pcompose.material3.version=1.11.1-ext.6
 
       - name: Build the MSIX and run the certification kit
         working-directory: extended/gradle-plugin-kn/samples/hello-bundles

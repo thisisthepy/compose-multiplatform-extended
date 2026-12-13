@@ -15,7 +15,7 @@ version = "1.0.0"
 
 dependencies {
     implementation(compose.desktop.currentOs)
-    implementation("org.thisisthepy.compose.material3:material3:1.11.1-ext.1")
+    implementation("org.thisisthepy.compose.material3:material3:1.11.1-ext.6")
 }
 
 compose.desktop.application {

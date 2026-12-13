@@ -306,7 +306,8 @@ plugins {
 
 ## GitHub Packages 의 개발 빌드
 
-`extended` 에 병합할 때마다 플러그인과 그 마커, 함께 있는 라이브러리를 GitHub Packages 에
+배포 워크플로를 `extended` 에서 `dev` 모드로 직접 실행하면(병합으로는 시작되지 않습니다. 조직의 워크플로는
+모두 직접 실행합니다) 플러그인과 그 마커, 함께 있는 라이브러리를 GitHub Packages 에
 `<deploy.version>-dev.<commit>.<core commit>` 으로 배포합니다. 앞은 이 저장소 병합 커밋의 앞 열
 글자이고, 뒤는 플러그인의 별칭이 가리키는 core 포크 개발 빌드의 커밋입니다(예:
 `1.13.0-rc01-ext.2-dev.0123456789.abcdef0123`). 그 core 빌드는 플러그인을 빌드할 때 core 포크가 가장 최근에

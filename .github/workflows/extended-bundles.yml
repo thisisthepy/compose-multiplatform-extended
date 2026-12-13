@@ -48,6 +48,10 @@ jobs:
         working-directory: gradle-plugins
         run: ./gradlew --no-daemon -q :compose:publishToMavenLocal :jdk-version-probe:publishToMavenLocal -Pdeploy.version=1.11.1-ext.1-dev -Pcompose.version=1.11.1-ext.1 -Pcompose.material3.version=1.11.1-ext.1
 
+      # Temporary, for run 49153758145: Main.kt compiled with no Compose package in sight.
+      - name: What the sample compiles against
+        working-directory: extended/gradle-plugin-kn/samples/hello-bundles
+        run: ./gradlew --no-daemon -q dependencies --configuration compileClasspath
       - name: Build the Flatpak
         working-directory: extended/gradle-plugin-kn/samples/hello-bundles
         run: dbus-run-session -- ./gradlew --no-daemon packageFlatpak --stacktrace

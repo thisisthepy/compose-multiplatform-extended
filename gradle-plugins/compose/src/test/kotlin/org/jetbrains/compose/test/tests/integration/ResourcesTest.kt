@@ -11,6 +11,7 @@ import org.jetbrains.compose.resources.XmlValuesConverterTask
 import org.jetbrains.compose.test.utils.GradlePluginTestBase
 import org.jetbrains.compose.test.utils.TestProject
 import org.jetbrains.compose.test.utils.assertEqualTextFiles
+import org.jetbrains.compose.test.utils.assumeAgpBuildsComposeAndroid
 import org.jetbrains.compose.test.utils.assertNotEqualTextFiles
 import org.jetbrains.compose.test.utils.checkExists
 import org.jetbrains.compose.test.utils.checkNotExists
@@ -440,6 +441,7 @@ class ResourcesTest : GradlePluginTestBase() {
 
     @Test
     fun testAndroidAppWithResources() {
+        assumeAgpBuildsComposeAndroid()
         //FIXME delete the filter when https://issuetracker.google.com/456657404 is fixed
         Assumptions.assumeFalse { currentOS == OS.Windows }
         with(testProject("misc/androidAppWithResources", defaultTestEnvironment)) {
@@ -460,6 +462,9 @@ class ResourcesTest : GradlePluginTestBase() {
         // Valid for AGP < 9.0.0 only
         // https://youtrack.jetbrains.com/issue/CMP-7170
         Assumptions.assumeTrue { Version.fromString(defaultTestEnvironment.agpVersion).major < 9 }
+        // No AGP satisfies both this and Compose 1.13's AAR metadata (AGP 9.1.0 or higher), so the
+        // test is skipped on every cell while the plugin's Compose is 1.13.
+        assumeAgpBuildsComposeAndroid()
         with(testProject("misc/oldAndroidTargetAppWithResources", defaultTestEnvironment)) {
             //AndroidStudio previews call `compileDebugSources` task
             gradle(":appModule:compileDebugSources").checks {

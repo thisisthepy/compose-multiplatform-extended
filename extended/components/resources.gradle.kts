@@ -29,6 +29,12 @@ val composeVersion: String = providers.gradleProperty("compose.version").orNull
     }.getProperty("compose.version")
 val forkGroup = "org.thisisthepy.compose"
 
+// Targets left out, comma separated (js, wasmJs): for a Compose that has no such variant, as
+// 1.13.0-rc01-ext.2 on Maven Central has none for JS. The module is then published without them.
+val without: List<String> = providers.gradleProperty("components.without").orNull
+    ?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+require(without.all { it == "js" || it == "wasmJs" }) { "components.without takes js and wasmJs, not $without" }
+
 // Part of the klib's unique name (see settings.gradle.kts). The published group is set below.
 group = "components.resources"
 version = composeVersion
@@ -61,12 +67,16 @@ kotlin {
     }
     iosArm64()
     iosSimulatorArm64()
-    js {
-        browser()
+    if ("js" !in without) {
+        js {
+            browser()
+        }
     }
-    @OptIn(ExperimentalWasmDsl::class)
-    wasmJs {
-        browser()
+    if ("wasmJs" !in without) {
+        @OptIn(ExperimentalWasmDsl::class)
+        wasmJs {
+            browser()
+        }
     }
     macosArm64()
 
@@ -122,7 +132,8 @@ kotlin {
             dependsOn(skikoMain)
             dependsOn(blockingMain)
         }
-        val webMain by getting {
+        // Absent when both web targets are left out.
+        findByName("webMain")?.apply {
             dependsOn(skikoMain)
             dependencies {
                 implementation(libs.kotlinx.browser)

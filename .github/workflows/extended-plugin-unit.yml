@@ -13,6 +13,13 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # Maven Central answers this account's runners with 429 at times. Gradle tries a request three
+  # times, a second apart, and then drops the repository for the build; here it tries eight times
+  # and starts four seconds apart (#96).
+  GRADLE_OPTS: >-
+    -Dorg.gradle.internal.repository.max.tentatives=8 -Dorg.gradle.internal.repository.initial.backoff=4000 -Dorg.gradle.internal.network.retry.max.attempts=8 -Dorg.gradle.internal.network.retry.initial.backOff=4000
+
 jobs:
   unit:
     name: Unit tests
@@ -28,7 +35,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: gradle/actions/setup-gradle@v4
         with:
-          cache-read-only: true
+          # Written on every ref: a run reads the caches of its own branch and of the default
+          # branch only, which is jb-main, so a cache written on extended is of no use to a
+          # feature branch. The second run on a branch then takes its dependencies from here.
+          cache-read-only: false
       - name: Run the unit tests
         working-directory: gradle-plugins
         run: |

@@ -21,6 +21,7 @@ import org.jetbrains.compose.experimental.internal.configureExperimentalTargetsF
 import org.jetbrains.compose.internal.KOTLIN_MPP_PLUGIN_ID
 import org.jetbrains.compose.internal.forkPublishes
 import org.jetbrains.compose.internal.keepOneSkikoAwt
+import org.jetbrains.compose.internal.requireSupportedAndroidGradlePluginForAndroidTasks
 import org.jetbrains.compose.internal.requireSupportedGradle
 import org.jetbrains.compose.internal.useForkForJetBrainsCompose
 import org.jetbrains.compose.internal.mppExt
@@ -37,6 +38,7 @@ internal val composeMaterial3Version get() = ComposeBuildConfig.composeMaterial3
 abstract class ComposePlugin : Plugin<Project> {
     override fun apply(project: Project) {
         requireSupportedGradle()
+        project.requireSupportedAndroidGradlePluginForAndroidTasks()
         val composeExtension = project.extensions.create("compose", ComposeExtension::class.java, project)
         val desktopExtension = composeExtension.extensions.create("desktop", DesktopExtension::class.java)
         val resourcesExtension = composeExtension.extensions.create("resources", ResourcesExtension::class.java)

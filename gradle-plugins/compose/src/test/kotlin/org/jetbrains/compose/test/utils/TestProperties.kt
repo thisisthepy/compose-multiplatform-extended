@@ -6,7 +6,6 @@
 package org.jetbrains.compose.test.utils
 
 import org.jetbrains.compose.internal.Version
-import org.junit.jupiter.api.Assumptions
 import java.io.File
 
 object TestProperties {
@@ -47,11 +46,27 @@ object TestProperties {
 }
 
 /**
- * Skips a test that builds an Android target on an Android Gradle plugin older than 9.1.0. Compose
- * 1.13's Android artifacts (androidx.compose.*:1.13.0-rc01) say so in their AAR metadata: "requires
- * Android Gradle plugin 9.1.0 or higher". AGP 9.1 runs on Gradle 9.3.1 and later, so the Gradle 8.13
- * cell, paired with the last AGP 8, covers everything but Android.
+ * Whether the cell's Android Gradle plugin builds an Android target. Compose 1.13's Android
+ * artifacts (androidx.compose.*:1.13.0-rc01) say in their AAR metadata: "requires Android Gradle
+ * plugin 9.1.0 or higher". AGP 9.1 runs on Gradle 9.3.1 and later, so the Gradle 8.13 cell is
+ * paired with the last AGP 8, and there an Android build stops with the plugin's message (#78).
  */
-fun assumeAgpBuildsComposeAndroid() {
-    Assumptions.assumeTrue(Version.fromString(TestProperties.agpVersion) >= Version.fromString("9.1.0"))
+fun agpBuildsComposeAndroid(): Boolean =
+    Version.fromString(TestProperties.agpVersion) >= Version.fromString("9.1.0")
+
+/**
+ * On a cell whose Android Gradle plugin is older than 9.1.0: runs the Android [task], which has to
+ * stop with the plugin's message naming the range, and returns true. The caller then leaves out
+ * what needs the Android build. On any other cell it does nothing and returns false.
+ */
+internal fun TestProject.androidStopsBelowAgp910(task: String): Boolean {
+    if (agpBuildsComposeAndroid()) return false
+    gradleFailure(task).checks {
+        check.logContains(
+            "The Compose Multiplatform Extended Gradle plugin builds an Android target with Android Gradle " +
+                "plugin 9.1.0 and later"
+        )
+        check.logContains("uses Android Gradle plugin ${TestProperties.agpVersion}")
+    }
+    return true
 }

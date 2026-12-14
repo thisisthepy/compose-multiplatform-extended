@@ -29,6 +29,10 @@ jobs:
 
       - uses: ilammy/msvc-dev-cmd@v1
 
+      - name: Long paths for the core fork checkout
+        # The core fork carries test data whose file names exceed the Windows path limit.
+        run: git config --system core.longpaths true
+
       - name: The core fork, for its Compose libraries and skiko's build scripts
         uses: actions/checkout@v4
         with:

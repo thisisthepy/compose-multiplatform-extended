@@ -42,7 +42,8 @@ fi
 
 entry_files=0
 for f in "${sources[@]}"; do
-    if grep -q '@CEntryPoint' "$f"; then
+    # A mention in a comment is not a declaration.
+    if grep -vE '^\s*(//|\*|/\*)' "$f" | grep -q '@CEntryPoint'; then
         entry_files=$((entry_files + 1))
         grep -q 'CEntryPointLiteral' "$f" || note "$f declares @CEntryPoint but builds no CEntryPointLiteral"
     fi

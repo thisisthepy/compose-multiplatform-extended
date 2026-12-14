@@ -144,6 +144,10 @@ jobs:
           grep -q '^  platforms: \[ jvm \]$' scene/module.yaml
           perl -0pi -e 's/^  platforms: \[.*\]$/  platforms: [ jvm ]/m' common/module.yaml
           grep -q '^  platforms: \[ jvm \]$' common/module.yaml
+          # A JVM-only module is not common sources, where Kotlin accepts the optional-expectation
+          # annotation that keeps a type out of an Objective-C header; the JVM has no use for it.
+          grep -rl '^@kotlin.native.HiddenFromObjC$' common/src | xargs -r sed -i.bak '/^@kotlin.native.HiddenFromObjC$/d'
+          find common/src -name '*.bak' -delete
       - name: Publish the window modules to mavenLocal
         shell: bash
         working-directory: core-extended/extended/window
@@ -261,6 +265,10 @@ jobs:
           grep -q '^  platforms: \[ jvm \]$' scene/module.yaml
           perl -0pi -e 's/^  platforms: \[.*\]$/  platforms: [ jvm ]/m' common/module.yaml
           grep -q '^  platforms: \[ jvm \]$' common/module.yaml
+          # A JVM-only module is not common sources, where Kotlin accepts the optional-expectation
+          # annotation that keeps a type out of an Objective-C header; the JVM has no use for it.
+          grep -rl '^@kotlin.native.HiddenFromObjC$' common/src | xargs -r sed -i.bak '/^@kotlin.native.HiddenFromObjC$/d'
+          find common/src -name '*.bak' -delete
       - name: Publish the window modules to mavenLocal
         if: runner.os == 'macOS'
         shell: bash

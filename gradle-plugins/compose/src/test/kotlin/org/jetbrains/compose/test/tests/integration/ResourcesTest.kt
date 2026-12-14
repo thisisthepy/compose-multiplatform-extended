@@ -376,7 +376,18 @@ class ResourcesTest : GradlePluginTestBase() {
         with(
             testProject("misc/kmpResourcePublication", environment)
         ) {
-            gradle(":cmplib:publishAllPublicationsToMavenRepository").checks {
+            // Below Android Gradle plugin 9.1.0 the Android publication stops with the plugin's message
+            // (#78); the other publications are still published and checked.
+            val androidStops = androidStopsBelowAgp910(":cmplib:publishAllPublicationsToMavenRepository")
+            val publishTasks = if (androidStops) {
+                buildList {
+                    add("KotlinMultiplatform"); add("Jvm"); add("Js"); add("WasmJs")
+                    if (currentOS == OS.MacOS) addAll(listOf("IosArm64", "IosSimulatorArm64", "MacosArm64"))
+                }.map { ":cmplib:publish${it}PublicationToMavenRepository" }
+            } else {
+                listOf(":cmplib:publishAllPublicationsToMavenRepository")
+            }
+            gradle(*publishTasks.toTypedArray()).checks {
                 check.logContains("Configure multi-module compose resources")
 
                 val resDir = file("cmplib/src/commonMain/composeResources")
@@ -387,8 +398,10 @@ class ResourcesTest : GradlePluginTestBase() {
                 fun libpath(target: String, ext: String) =
                     "my-mvn/me/sample/library/cmplib-$target/1.0/cmplib-$target-1.0$ext"
 
-                val aar = file(libpath("android", ".aar"))
-                checkResourcesZip(aar, resourcesFiles, true)
+                if (!androidStops) {
+                    val aar = file(libpath("android", ".aar"))
+                    checkResourcesZip(aar, resourcesFiles, true)
+                }
 
                 val jar = file(libpath("jvm", ".jar"))
                 checkResourcesZip(jar, resourcesFiles, false)

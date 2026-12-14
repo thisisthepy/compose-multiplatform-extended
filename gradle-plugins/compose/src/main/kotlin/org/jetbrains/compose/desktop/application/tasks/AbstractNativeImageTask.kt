@@ -283,7 +283,9 @@ abstract class AbstractNativeImageTask : AbstractComposeDesktopTask() {
         }
         linker("-Wl,--end-group")
         linker(onLoad.absolutePath, stubs.absolutePath)
-        if (!awt) windowLayerObjects("x11_window.c").forEach { linker(it.absolutePath) }
+        // x11_window.c calls linux-shared's native view C (dxc_x11_error_trap_install, dxc_native_view_focus_*),
+        // which has its own source since 1.13.0-rc01-ext.2.
+        if (!awt) (windowLayerObjects("x11_window.c") + windowLayerObjects("x11_native_views.c")).forEach { linker(it.absolutePath) }
         for (library in listOf("stdc++", "GL", "X11", "Xext", "Xi", "Xrender", "Xtst", "fontconfig", "dl", "m", "pthread")) {
             linker("-l$library")
         }

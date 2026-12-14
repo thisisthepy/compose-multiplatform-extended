@@ -53,7 +53,8 @@ jobs:
       - name: Liberica NIK 25 Full
         run: |
           curl -fsSL -o "$RUNNER_TEMP/nik.zip" "$NIK_URL"
-          unzip -q "$RUNNER_TEMP/nik.zip" -d "$RUNNER_TEMP/nik"
+          # Git for Windows' bash has no unzip; 7-Zip is on the runner image.
+          7z x -y -o"$RUNNER_TEMP/nik" "$RUNNER_TEMP/nik.zip" > /dev/null
           home="$(ls -d "$RUNNER_TEMP"/nik/*/ | head -1)"
           echo "GRAALVM_HOME=${home%/}" >> "$GITHUB_ENV"
           "${home}bin/native-image.cmd" --version

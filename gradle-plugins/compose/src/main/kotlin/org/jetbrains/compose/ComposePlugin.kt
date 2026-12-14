@@ -19,7 +19,9 @@ import org.jetbrains.compose.desktop.application.internal.configureDesktop
 import org.jetbrains.compose.desktop.preview.internal.initializePreview
 import org.jetbrains.compose.experimental.internal.configureExperimentalTargetsFlagsCheck
 import org.jetbrains.compose.internal.KOTLIN_MPP_PLUGIN_ID
+import org.jetbrains.compose.internal.forkPublishes
 import org.jetbrains.compose.internal.keepOneSkikoAwt
+import org.jetbrains.compose.internal.requireSupportedAndroidGradlePluginForAndroidTasks
 import org.jetbrains.compose.internal.requireSupportedGradle
 import org.jetbrains.compose.internal.useForkForJetBrainsCompose
 import org.jetbrains.compose.internal.mppExt
@@ -36,6 +38,7 @@ internal val composeMaterial3Version get() = ComposeBuildConfig.composeMaterial3
 abstract class ComposePlugin : Plugin<Project> {
     override fun apply(project: Project) {
         requireSupportedGradle()
+        project.requireSupportedAndroidGradlePluginForAndroidTasks()
         val composeExtension = project.extensions.create("compose", ComposeExtension::class.java, project)
         val desktopExtension = composeExtension.extensions.create("desktop", DesktopExtension::class.java)
         val resourcesExtension = composeExtension.extensions.create("resources", ResourcesExtension::class.java)
@@ -157,7 +160,7 @@ abstract class ComposePlugin : Plugin<Project> {
 
     @Deprecated("Specify dependency directly")
     object CommonComponentsDependencies {
-        @Deprecated("Specify dependency directly", replaceWith = ReplaceWith("\"org.jetbrains.compose.components:components-resources:${ComposeBuildConfig.composeUpstreamVersion}\""))
+        @Deprecated("Specify dependency directly", replaceWith = ReplaceWith("\"org.thisisthepy.compose.components:components-resources:${ComposeBuildConfig.composeVersion}\""))
         val resources = composeDependency("org.jetbrains.compose.components:components-resources")
         @Deprecated("Specify dependency directly", replaceWith = ReplaceWith("\"${ComposeBuildConfig.composeLibrariesGroup}.ui:ui-tooling-preview:${ComposeBuildConfig.composeVersion}\""))
         val uiToolingPreview = composeDependency("org.jetbrains.compose.components:components-ui-tooling-preview")
@@ -220,9 +223,9 @@ fun DependencyHandler.compose(groupWithArtifact: String) = composeDependency(gro
 
 private const val JETBRAINS_COMPOSE_GROUP = "org.jetbrains.compose"
 
-// Groups only JetBrains publishes: the fork builds Compose itself, not the components or
-// Compose HTML, so these are still asked for from JetBrains, at the version JetBrains
-// published the same Compose as.
+// Groups JetBrains publishes: the fork builds Compose itself and, of these, only
+// components-resources ([forkPublishes]). The rest is still asked for from JetBrains, at the
+// version JetBrains published the same Compose as.
 private val upstreamOnlyGroups = setOf("$JETBRAINS_COMPOSE_GROUP.components", "$JETBRAINS_COMPOSE_GROUP.html")
 
 /**
@@ -238,7 +241,9 @@ private fun composeDependency(groupWithArtifact: String): String {
     val group = groupWithArtifact.substringBefore(":")
     val artifact = groupWithArtifact.substringAfter(":")
     return when {
-        group in upstreamOnlyGroups -> "$groupWithArtifact:${ComposeBuildConfig.composeUpstreamVersion}"
+        group in upstreamOnlyGroups &&
+            !forkPublishes(group.removePrefix("$JETBRAINS_COMPOSE_GROUP."), artifact, composeVersion) ->
+            "$groupWithArtifact:${ComposeBuildConfig.composeUpstreamVersion}"
         group.startsWith("$JETBRAINS_COMPOSE_GROUP.") ->
             "${ComposeBuildConfig.composeLibrariesGroup}.${group.removePrefix("$JETBRAINS_COMPOSE_GROUP.")}:$artifact:$composeVersion"
         else -> "$groupWithArtifact:$composeVersion"

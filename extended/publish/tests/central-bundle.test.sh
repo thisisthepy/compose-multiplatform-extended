@@ -101,6 +101,11 @@ fi
 [[ ! -e "$out/org/jetbrains" ]] && pass "nothing outside org.thisisthepy is staged" || fail "org.jetbrains was staged"
 [[ ! -e "$out/org/thisisthepy/compose/ui/ui/maven-metadata-local.xml" ]] && pass "local repository metadata is left out" || fail "maven-metadata-local.xml was staged"
 grep -q "<scm>" "$out/org/thisisthepy/compose/ui/ui/$V/ui-$V.pom" && pass "the POM gets scm" || fail "no scm in the POM"
+# The fixture's POMs have no marker, as a POM this tool rewrote before had none.
+grep -q "do_not_remove: published-with-gradle-metadata" "$out/org/thisisthepy/compose/ui/ui/$V/ui-$V.pom" &&
+    pass "a POM with a .module beside it gets the Gradle metadata marker" || fail "no Gradle metadata marker in the POM of a component with a .module"
+grep -q "published-with-gradle-metadata" "$out/org/thisisthepy/compose/compose-gradle-plugin/$V/compose-gradle-plugin-$V.pom" &&
+    fail "a POM without a .module got the Gradle metadata marker" || pass "a POM without a .module gets no marker"
 grep -q "empty org/thisisthepy/compose/ui/ui-linuxx64/$V/ui-linuxx64-$V-javadoc.jar" "$work/good-stage.log" &&
     pass "an empty javadoc jar is added and reported" || fail "the empty javadoc jar is not reported"
 grep -q "ui-linuxx64-$V-sources.jar" "$work/good-stage.log" && fail "an existing sources jar was replaced" || pass "an existing sources jar is kept"
@@ -110,6 +115,11 @@ python3 -I -c 'import sys, zipfile; n = zipfile.ZipFile(sys.argv[1]).namelist();
 
 expect_fail "the release version is enforced" "not 1.11.1-ext.2" "$out" --version 1.11.1-ext.2
 expect_fail "a required coordinate is enforced" "required, and not in the bundle" "$out" --require org.thisisthepy.compose.skiko:skiko-awt
+
+out="$(build nomarker)"; pom_file="$out/org/thisisthepy/compose/ui/ui/$V/ui-$V.pom"
+grep -v "published-with-gradle-metadata" "$pom_file" > "$pom_file.new" && mv "$pom_file.new" "$pom_file"
+python3 -I "$tool" sign "$out" > /dev/null
+expect_fail "a POM that lost the Gradle metadata marker fails" "lacks the 'do_not_remove: published-with-gradle-metadata'" "$out"
 
 out="$(build noasc)"; rm "$out/org/thisisthepy/compose/ui/ui/$V/ui-$V.jar.asc"
 expect_fail "a missing signature fails" "has no .asc" "$out"

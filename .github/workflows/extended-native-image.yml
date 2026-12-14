@@ -516,8 +516,10 @@ jobs:
         run: |
           set -euo pipefail
           perl -0pi -e 's/^  platforms: \[.*\]$/  platforms: [ macosArm64 ]/m' scene/module.yaml
+          # native/macos's tests put a real WKWebView in a slot, so it lists ../../apple-webview.
+          perl -0pi -e 's/^  platforms: \[.*\]$/  platforms: [ macosArm64 ]/m' apple-webview/module.yaml
           cp project.yaml project.yaml.all
-          printf 'modules:\n  - common\n  - scene\n  - native/macos\n' > project.yaml
+          printf 'modules:\n  - common\n  - scene\n  - native/macos\n  - apple-webview\n' > project.yaml
           ./kotlin publish mavenLocal
           cp project.yaml.all project.yaml
           find ~/.m2/repository/org/thisisthepy/compose/window -name '*.module' | sort

@@ -23,7 +23,7 @@ compose.desktop.application {
     nativeDistributions {
         packageName = "hello-bundles"
         packageVersion = "1.0.0"
-        description = "A window with a button."
+        description = "A window with a button that counts how many times it was pressed, packaged by the Compose Multiplatform Extended plugin."
         vendor = "Example"
         targetFormats(TargetFormat.Flatpak, TargetFormat.Msix)
         linux {
@@ -32,6 +32,7 @@ compose.desktop.application {
                 appId = "io.github.thisisthepy.HelloBundles"
                 summary = "A window with a button"
                 developerName = "Example"
+                homepage = "https://github.com/thisisthepy/compose-multiplatform-extended"
             }
         }
         windows {

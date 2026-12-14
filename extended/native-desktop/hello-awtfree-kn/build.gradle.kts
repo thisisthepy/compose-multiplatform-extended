@@ -8,15 +8,15 @@
 // Kotlin has to be at least the version the window klibs were compiled with: a klib from a newer
 // compiler does not link.
 plugins {
-    kotlin("multiplatform") version "2.4.10"
-    kotlin("plugin.compose") version "2.4.10"
+    kotlin("multiplatform") version "2.4.20"
+    kotlin("plugin.compose") version "2.4.20"
     id("org.thisisthepy.kotlin.native.desktop") version "0.1.0-extended-dev"
 }
 
 // The core fork's Compose and window modules, as compose-multiplatform-core-extended publishes
-// them to the local Maven repository.
-val compose = "1.11.1-ext.1"
-val window = "1.11.1-ext.1"
+// them: on Maven Central, or in the local Maven repository for a build of its own.
+val compose = "1.13.0-rc01-ext.2"
+val window = "1.13.0-rc01-ext.2"
 
 kotlin {
     macosArm64 {

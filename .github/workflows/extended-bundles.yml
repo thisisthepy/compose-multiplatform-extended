@@ -1,7 +1,7 @@
 # Builds the Flatpak and MSIX target formats of the extended plugin from the
 # hello-bundles sample: the Flatpak on Ubuntu, the MSIX on Windows. The
 # plugin is built from this checkout and published to the local Maven repository, so what is
-# packaged is the code under review. The Compose libraries are the fork's 1.11.1-ext.6 from Maven
+# packaged is the code under review. The Compose libraries are the fork's 1.13.0-rc01-ext.2 from Maven
 # Central. Not 1.11.1-ext.1: its POMs on Central lack the marker that makes Gradle read the module
 # metadata, so the root modules resolve to nothing and the sample compiles without Compose (run
 # 49157960808). Runs on request only.
@@ -57,7 +57,7 @@ jobs:
 
       - name: Plugin to the local repository
         working-directory: gradle-plugins
-        run: ./gradlew --no-daemon -q :compose:publishToMavenLocal :jdk-version-probe:publishToMavenLocal -Pdeploy.version=1.11.1-ext.1-dev -Pcompose.version=1.11.1-ext.6 -Pcompose.material3.version=1.11.1-ext.6
+        run: ./gradlew --no-daemon -q :compose:publishToMavenLocal :jdk-version-probe:publishToMavenLocal -Pdeploy.version=1.13.0-rc01-ext.2-dev -Pcompose.version=1.13.0-rc01-ext.2 -Pcompose.material3.version=1.13.0-rc01-ext.2
 
       - name: Build the Flatpak
         working-directory: extended/gradle-plugin-kn/samples/hello-bundles
@@ -126,7 +126,7 @@ jobs:
       - name: Plugin to the local repository
         working-directory: gradle-plugins
         shell: bash
-        run: ./gradlew --no-daemon -q :compose:publishToMavenLocal :jdk-version-probe:publishToMavenLocal -Pdeploy.version=1.11.1-ext.1-dev -Pcompose.version=1.11.1-ext.6 -Pcompose.material3.version=1.11.1-ext.6
+        run: ./gradlew --no-daemon -q :compose:publishToMavenLocal :jdk-version-probe:publishToMavenLocal -Pdeploy.version=1.13.0-rc01-ext.2-dev -Pcompose.version=1.13.0-rc01-ext.2 -Pcompose.material3.version=1.13.0-rc01-ext.2
 
       - name: Build the MSIX and run the certification kit
         working-directory: extended/gradle-plugin-kn/samples/hello-bundles

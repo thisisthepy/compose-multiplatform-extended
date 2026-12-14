@@ -46,19 +46,6 @@ jobs:
           kotlin.compiler.execution.strategy=in-process
           EOF
 
-      - name: Compose libraries from the core fork to the local repository
-        # The plugin's aliases (compose.desktop.currentOs and the rest) name the core fork's
-        # libraries, org.thisisthepy.compose.*, which nothing publishes yet. The desktop
-        # target and the root metadata of every Compose and Material 3 module, as a
-        # development build: -ext.1-dev, the version the plugin below is built to ask for.
-        working-directory: core-extended
-        run: |
-          export ANDROIDX_JDK21="$JAVA_HOME"
-          ./gradlew --no-daemon :mpp:publishComposeJbToMavenLocal \
-            -Pcompose.platforms=jvm \
-            -Pjetbrains.publication.libraries=COMPOSE,COMPOSE_MATERIAL3 \
-            -Pextended.publication.dev=true
-
       - name: Liberica NIK 25 Full
         run: |
           curl -fsSL -o "$RUNNER_TEMP/nik.zip" "$NIK_URL"
@@ -71,9 +58,9 @@ jobs:
         working-directory: gradle-plugins
         run: >
           ./gradlew --no-daemon -q :compose:publishToMavenLocal
-          -Pdeploy.version=1.11.1-ext.1-dev
-          -Pcompose.version=1.11.1-ext.1-dev
-          -Pcompose.material3.version=1.11.0-alpha07-ext.1-dev
+          -Pdeploy.version=1.13.0-rc01-ext.2-dev
+          -Pcompose.version=1.13.0-rc01-ext.2
+          -Pcompose.material3.version=1.13.0-rc01-ext.2
 
       - name: Probe
         working-directory: extended/native-image/hello

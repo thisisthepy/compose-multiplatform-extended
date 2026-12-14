@@ -22,16 +22,14 @@ compose.desktop.application {
 The plugin is this fork's, `id("org.thisisthepy.compose")`, and its aliases
 (`compose.desktop.currentOs` and the rest) resolve to compose-multiplatform-core-extended's
 libraries, `org.thisisthepy.compose.*` at `<upstream version>-ext.<N>`; that repository's
-`extended/COORDINATES.md` lists them. Nothing of either is published yet, so both go to the
-local Maven repository first, as development builds, which is what the probe workflows do:
+`extended/COORDINATES.md` lists them. The libraries (1.13.0-rc01-ext.2) are on Maven Central;
+the plugin of the samples here is a local build, published to the local Maven repository first,
+which is what the probe workflows do:
 
 ```
-# in compose-multiplatform-core-extended (JDK 21 in ANDROIDX_JDK21)
-./gradlew :mpp:publishComposeJbToMavenLocal -Pcompose.platforms=jvm \
-    -Pjetbrains.publication.libraries=COMPOSE,COMPOSE_MATERIAL3 -Pextended.publication.dev=true
 # in gradle-plugins
-./gradlew :compose:publishToMavenLocal -Pdeploy.version=1.11.1-ext.1-dev \
-    -Pcompose.version=1.11.1-ext.1-dev -Pcompose.material3.version=1.11.1-ext.1-dev
+./gradlew :compose:publishToMavenLocal -Pdeploy.version=1.13.0-rc01-ext.2-dev \
+    -Pcompose.version=1.13.0-rc01-ext.2 -Pcompose.material3.version=1.13.0-rc01-ext.2
 ```
 
 The agent writes its metadata on a clean exit, so close the application rather than kill

@@ -20,11 +20,20 @@ internal const val SUBSTITUTE_JETBRAINS_COMPOSE = "org.thisisthepy.compose.subst
 private const val JETBRAINS_COMPOSE_GROUP = "org.jetbrains.compose"
 
 // The groups this fork publishes under org.thisisthepy.compose: only these are replaced. The
-// rest of org.jetbrains.compose (components, Compose HTML, hot reload and whatever JetBrains adds)
-// is JetBrains' alone.
+// rest of org.jetbrains.compose (Compose HTML, hot reload, the components but one, and whatever
+// JetBrains adds) is JetBrains' alone.
 private val forkPublishedSubgroups = setOf(
     "runtime", "ui", "foundation", "animation", "material", "material3", "desktop",
 )
+
+// The one component the fork builds (extended/components), from 1.13: it is the only one whose
+// klibs depend on Compose's. JetBrains' components-resources brings JetBrains' Compose klibs
+// with it, and a JS or Wasm link that also has the fork's stops on the same declaration read
+// twice ("IrPropertySymbolImpl is already bound"); a native binary carries Compose twice.
+// components-ui-tooling-preview has no Compose dependency, and the SplitPane and the animated
+// image are jars, which the replacement of their own dependencies is enough for.
+private const val COMPONENTS_SUBGROUP = "components"
+private const val COMPONENTS_RESOURCES = "components-resources"
 
 // The fork published these two only on its 1.11 line. From 1.13 its Compose names JetBrains'
 // own (`org.jetbrains.compose.collection-internal:collection:1.10.0`, which androidx.collection
@@ -52,10 +61,12 @@ internal fun isFork111Line(forkVersion: String): Boolean {
  * - the Material icons: `material-icons-extended` never (JetBrains stopped at 1.7.3 and the fork
  *   does not build it); `material-icons-core` from 1.13. Their platform modules
  *   (`material-icons-extended-desktop` and the like) follow the root.
+ * - the components: `components-resources` and its platform modules from 1.13, nothing else.
  */
 internal fun forkPublishes(subgroup: String, module: String, forkVersion: String): Boolean {
     val line111 = isFork111Line(forkVersion)
     if (subgroup in forkPublishedUntil113) return line111
+    if (subgroup == COMPONENTS_SUBGROUP) return !line111 && module.isModuleOrItsPlatformModule(COMPONENTS_RESOURCES)
     if (subgroup !in forkPublishedSubgroups) return false
     if (subgroup == "material") {
         if (module.isModuleOrItsPlatformModule(MATERIAL_ICONS_EXTENDED)) return false
@@ -71,7 +82,7 @@ private val kotlinPlatformType = Attribute.of("org.jetbrains.kotlin.platform.typ
  * Whether a configuration of this Kotlin platform (null when it names none, as a plain Java or a
  * detached configuration does) gets the fork's modules for JetBrains'.
  *
- * Only where the libraries are jars. A klib is linked against the modules it was compiled with
+ * Only where the libraries are jars, but for [replacedOnKlibPlatforms]. A klib is linked against the modules it was compiled with
  * by their names, and the fork's klibs are named `org.thisisthepy.compose.*`: a library built
  * against JetBrains' klibs then fails at run time with an IrLinkageError ("No function found for
  * symbol") although the fork's klib has the function. So Kotlin/Native, Wasm, JS and the common
@@ -79,6 +90,17 @@ private val kotlinPlatformType = Attribute.of("org.jetbrains.kotlin.platform.typ
  */
 internal fun replacesJetBrainsCompose(kotlinPlatform: String?): Boolean =
     kotlinPlatform == null || kotlinPlatform == "jvm" || kotlinPlatform == "androidJvm"
+
+/**
+ * Whether JetBrains' modules of [subgroup] are replaced where the libraries are klibs too.
+ *
+ * The components are: what uses components-resources is the application's own code (the
+ * generated `Res` accessors), compiled against whichever klib is resolved, and the fork builds
+ * its klib under the name JetBrains' has (`components.resources:library`), so a library compiled
+ * with JetBrains' finds it. Leaving JetBrains' in place is what cannot work: see
+ * [COMPONENTS_RESOURCES].
+ */
+internal fun replacedOnKlibPlatforms(subgroup: String): Boolean = subgroup == COMPONENTS_SUBGROUP
 
 /**
  * Libraries built against JetBrains' Compose (JetBrains' lifecycle, navigation and most of the
@@ -117,11 +139,13 @@ private fun Project.replaceJetBrainsComposeOnce(version: String, material3Versio
     configurations.configureEach { configuration ->
         if (configuration.name == HOT_RELOAD_DEV_TOOLS_CONFIGURATION) return@configureEach
         configuration.resolutionStrategy.dependencySubstitution.all { substitution ->
-            if (!replacesJetBrainsCompose(configuration.attributes.getAttribute(kotlinPlatformType)?.toString())) return@all
             val requested = substitution.requested as? ModuleComponentSelector ?: return@all
             val group = requested.group
             if (!group.startsWith("$JETBRAINS_COMPOSE_GROUP.")) return@all
             val subgroup = group.removePrefix("$JETBRAINS_COMPOSE_GROUP.")
+            if (!replacedOnKlibPlatforms(subgroup) &&
+                !replacesJetBrainsCompose(configuration.attributes.getAttribute(kotlinPlatformType)?.toString())
+            ) return@all
             if (!forkPublishes(subgroup, requested.module, version)) return@all
             val target = if (subgroup == "material3") material3Version else version
             substitution.useTarget(

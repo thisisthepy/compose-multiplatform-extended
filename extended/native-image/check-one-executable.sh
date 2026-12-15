@@ -200,7 +200,9 @@ case "$os" in
         command -v strace > /dev/null || fail "strace is not installed" "It is how the run is watched for a Java runtime."
         ( cd "$scratch/run" && HELLO_SELF_CHECK="$scratch/again.png" timeout 120 \
             strace -f -qq -e trace=file -o "$runtime_log" "./$name" ) > /dev/null 2>&1 || true
-        accessed="$(sed -n 's/.*"\(\/[^"]*\)".*/\1/p' "$runtime_log" | sort -u)"
+        # A command looked up on PATH (the window runs gsettings) is tried in every PATH directory,
+        # a JDK's bin among them, and each miss is an ENOENT execve: that is no use of the runtime.
+        accessed="$(grep -v 'execve(.*ENOENT' "$runtime_log" | sed -n 's/.*"\(\/[^"]*\)".*/\1/p' | sort -u)"
         ;;
     macos)
         ( cd "$scratch/run" && HELLO_SELF_CHECK="$scratch/again.png" DYLD_PRINT_LIBRARIES=1 exec "./$name" ) > "$runtime_log" 2>&1 &

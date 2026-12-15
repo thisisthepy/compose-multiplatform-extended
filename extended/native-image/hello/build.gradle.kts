@@ -2,16 +2,16 @@
 // and some text. It is what the native-image path is proved against before any plugin
 // task is written, and what the plugin's tests build afterwards.
 plugins {
-    kotlin("jvm") version "2.2.20"
-    kotlin("plugin.compose") version "2.2.20"
-    id("org.thisisthepy.compose") version "1.11.1-ext.1-dev"
+    kotlin("jvm") version "2.4.20"
+    kotlin("plugin.compose") version "2.4.20"
+    id("org.thisisthepy.compose") version "1.13.0-rc01-ext.2-dev"
 }
 
-// The libraries are compose-multiplatform-core-extended's, built locally as a development build
-// (-Pextended.publication.dev=true), which is what the plugin above is built to ask for.
+// The libraries are compose-multiplatform-core-extended's 1.13.0-rc01-ext.2, from Maven Central;
+// the plugin above is a local build (gradle-plugins, -Pdeploy.version) that asks for them.
 dependencies {
     implementation(compose.desktop.currentOs)
-    implementation("org.thisisthepy.compose.material3:material3:1.11.1-ext.1-dev")
+    implementation("org.thisisthepy.compose.material3:material3:1.13.0-rc01-ext.2")
 }
 
 compose.desktop.application {

@@ -5,9 +5,9 @@
 // what is linked into the executable, draws that text into the PNG, presents frames of the
 // Compose content and exits, so a run nobody watches proves all of it.
 plugins {
-    kotlin("jvm") version "2.2.20"
-    kotlin("plugin.compose") version "2.2.20"
-    id("org.thisisthepy.compose") version "1.11.1-ext.1-dev"
+    kotlin("jvm") version "2.4.20"
+    kotlin("plugin.compose") version "2.4.20"
+    id("org.thisisthepy.compose") version "1.13.0-rc01-ext.2-dev"
 }
 
 val macos = System.getProperty("os.name").startsWith("Mac")
@@ -18,10 +18,10 @@ sourceSets.main {
 }
 
 dependencies {
-    implementation("org.thisisthepy.compose.window:common:1.11.1-ext.1")
-    implementation("org.thisisthepy.compose.window:$windowArtifact:1.11.1-ext.1")
+    implementation("org.thisisthepy.compose.window:common:1.13.0-rc01-ext.2")
+    implementation("org.thisisthepy.compose.window:$windowArtifact:1.13.0-rc01-ext.2")
     // The scene host, and the core fork's foundation the content is written with.
-    implementation("org.thisisthepy.compose.window:scene:1.11.1-ext.1")
+    implementation("org.thisisthepy.compose.window:scene:1.13.0-rc01-ext.2")
     implementation(compose.foundation)
     // @CFunction, to ask the system which thread main runs on.
     compileOnly("org.graalvm.sdk:nativeimage:25.0.1")
@@ -30,12 +30,12 @@ dependencies {
     // skiko-awt with the AWT switch, from compose-multiplatform-core-extended's
     // extended/skiko/build-skiko-awt.sh. Its version sorts above the 0.144.6 Compose asks for, so
     // it is the one the image takes.
-    implementation("org.thisisthepy.compose.skiko:skiko-awt:1.11.1-ext.1")
+    implementation("org.thisisthepy.compose.skiko:skiko-awt:1.13.0-rc01-ext.2")
 }
 
 configurations.all {
     resolutionStrategy.capabilitiesResolution.withCapability("org.jetbrains.skiko:skiko-awt") {
-        select("org.thisisthepy.compose.skiko:skiko-awt:1.11.1-ext.1")
+        select("org.thisisthepy.compose.skiko:skiko-awt:1.13.0-rc01-ext.2")
     }
 }
 

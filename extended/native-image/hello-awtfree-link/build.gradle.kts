@@ -3,9 +3,9 @@
 // exits. If the Objective-C or C window source, or the upcall table, does not compile and
 // link into the image, packageNativeImage here is where it shows.
 plugins {
-    kotlin("jvm") version "2.2.20"
-    kotlin("plugin.compose") version "2.2.20"
-    id("org.thisisthepy.compose") version "1.11.1-ext.1-dev"
+    kotlin("jvm") version "2.4.20"
+    kotlin("plugin.compose") version "2.4.20"
+    id("org.thisisthepy.compose") version "1.13.0-rc01-ext.2-dev"
 }
 
 val macos = System.getProperty("os.name").startsWith("Mac")
@@ -16,19 +16,19 @@ sourceSets.main {
 }
 
 dependencies {
-    implementation("org.thisisthepy.compose.window:common:1.11.1-ext.1")
-    implementation("org.thisisthepy.compose.window:$windowArtifact:1.11.1-ext.1")
+    implementation("org.thisisthepy.compose.window:common:1.13.0-rc01-ext.2")
+    implementation("org.thisisthepy.compose.window:$windowArtifact:1.13.0-rc01-ext.2")
     // skiko is linked into every image this plugin makes; the sample draws nothing with it.
     implementation(compose.desktop.currentOs)
     // skiko-awt with the AWT switch, from compose-multiplatform-core-extended's
     // extended/skiko/build-skiko-awt.sh. Its version sorts above the 0.144.6 Compose asks for, so
     // it is the one the image takes.
-    implementation("org.thisisthepy.compose.skiko:skiko-awt:1.11.1-ext.1")
+    implementation("org.thisisthepy.compose.skiko:skiko-awt:1.13.0-rc01-ext.2")
 }
 
 configurations.all {
     resolutionStrategy.capabilitiesResolution.withCapability("org.jetbrains.skiko:skiko-awt") {
-        select("org.thisisthepy.compose.skiko:skiko-awt:1.11.1-ext.1")
+        select("org.thisisthepy.compose.skiko:skiko-awt:1.13.0-rc01-ext.2")
     }
 }
 

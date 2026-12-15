@@ -4,7 +4,8 @@
 # started alone from an empty directory. Runs on request only.
 #
 # The window modules, skiko's static archive and the plugin are all built here from pinned
-# sources. Bump CORE_EXTENDED_REF to take newer window code.
+# sources. Bump CORE_EXTENDED_REF to take newer window code. The Compose libraries
+# (1.13.0-rc01-ext.2) come from Maven Central, not from a build of the core fork (#94).
 name: Extended native image
 
 on:
@@ -25,12 +26,12 @@ env:
     -Dorg.gradle.internal.repository.max.tentatives=8 -Dorg.gradle.internal.repository.initial.backoff=4000 -Dorg.gradle.internal.network.retry.max.attempts=8 -Dorg.gradle.internal.network.retry.initial.backOff=4000
   # thisisthepy/compose-multiplatform-core-extended, the commit the window modules and
   # extended/skiko come from.
-  CORE_EXTENDED_REF: 8629ed14f63e27747a9d9b14cd68366355678f2f
+  # The commit v1.13.0-rc01-ext.2 points at.
+  CORE_EXTENDED_REF: 295ea312b14d8f64d71742b6772c4281c7794864
   # The plugin as a local development build, asking for the core fork's Compose at its own
-  # version. The core fork's desktop Compose is built once from CORE_EXTENDED_REF, by the
-  # core-compose job (extended/ci/core-compose), and handed to the jobs that need it.
-  PLUGIN_VERSION: 1.11.1-ext.1-dev
-  COMPOSE_VERSION: 1.11.1-ext.1
+  # version, which Maven Central has for the desktop, macOS and Linux targets.
+  PLUGIN_VERSION: 1.13.0-rc01-ext.2-dev
+  COMPOSE_VERSION: 1.13.0-rc01-ext.2
   NIK_BASE: https://github.com/bell-sw/LibericaNIK/releases/download/25.0.4.1+1-25.0.4.1+2
 
 jobs:
@@ -71,36 +72,7 @@ jobs:
 
   # The plain JVM way to ship, built and started standalone. Independent of the native-image
   # cells below, so a JVM regression is not hidden behind a native-image one.
-  # The core fork's Compose for the desktop JVM, built once on Linux x64 and handed to every job
-  # below as an artifact: the jars are the same on every system, and Compose's Gradle build does
-  # not run on a Linux arm64 host.
-  core-compose:
-    name: The core fork's desktop Compose
-    runs-on: ubuntu-24.04
-    timeout-minutes: 240
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: extended/ci
-      - name: Make room for the Compose build
-        run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost \
-            /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/powershell \
-            /usr/local/lib/node_modules /usr/local/julia* /opt/microsoft /opt/google
-          df -h /
-      - name: The core fork's Compose for the desktop
-        uses: ./extended/ci/core-compose
-        with:
-          ref: ${{ env.CORE_EXTENDED_REF }}
-          targets: desktop
-      - uses: actions/upload-artifact@v4
-        with:
-          name: core-compose-desktop
-          path: ~/.m2/repository/org/thisisthepy/compose
-          retention-days: 7
-
   jvm:
-    needs: core-compose
     name: JVM hello (${{ matrix.name }})
     strategy:
       fail-fast: false
@@ -121,12 +93,6 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends xvfb xauth libgl1-mesa-dri libxtst6 libxrender1 libxi6 fonts-noto-cjk binutils fakeroot
-
-      - name: The core fork's Compose for the desktop
-        uses: actions/download-artifact@v4
-        with:
-          name: core-compose-desktop
-          path: ~/.m2/repository/org/thisisthepy/compose
 
       - name: Plugin to mavenLocal
         working-directory: gradle-plugins
@@ -153,7 +119,6 @@ jobs:
   # Kotlin/Native targets too, and Kotlin/Native has no Linux arm64 host, so the arm64 cell
   # cannot build them itself. What the JVM images use is jars, which are the same everywhere.
   window-modules:
-    needs: core-compose
     name: Window modules for the JVM (built on Linux x64)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -168,14 +133,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      # The scene compiles against the core fork's Compose, and the GraalVM window layers'
-      # surfaces against the scene. The scene also declares macosArm64, which the toolchain
-      # resolves even when asked for the JVM, so it is built as a JVM module here.
-      - name: The core fork's Compose for the desktop
-        uses: actions/download-artifact@v4
-        with:
-          name: core-compose-desktop
-          path: ~/.m2/repository/org/thisisthepy/compose
+      # The scene compiles against the core fork's Compose (Maven Central), and the GraalVM
+      # window layers' surfaces against the scene. The scene also declares macosArm64, which the
+      # toolchain resolves even when asked for the JVM, so it is built as a JVM module here.
       - name: The scene as a JVM module
         shell: bash
         working-directory: core-extended/extended/window
@@ -184,6 +144,10 @@ jobs:
           grep -q '^  platforms: \[ jvm \]$' scene/module.yaml
           perl -0pi -e 's/^  platforms: \[.*\]$/  platforms: [ jvm ]/m' common/module.yaml
           grep -q '^  platforms: \[ jvm \]$' common/module.yaml
+          # A JVM-only module is not common sources, where Kotlin accepts the optional-expectation
+          # annotation that keeps a type out of an Objective-C header; the JVM has no use for it.
+          grep -rl '^@kotlin.native.HiddenFromObjC$' common/src | xargs -r sed -i.bak '/^@kotlin.native.HiddenFromObjC$/d'
+          find common/src -name '*.bak' -delete
       - name: Publish the window modules to mavenLocal
         shell: bash
         working-directory: core-extended/extended/window
@@ -204,7 +168,7 @@ jobs:
           retention-days: 3
 
   package:
-    needs: [window-modules, core-compose]
+    needs: window-modules
     name: One executable (GraalVM, ${{ matrix.name }})
     strategy:
       fail-fast: false
@@ -292,11 +256,6 @@ jobs:
         with:
           name: window-modules-jvm
           path: ~/.m2/repository/org/thisisthepy/compose/window
-      - name: The core fork's Compose for the desktop
-        uses: actions/download-artifact@v4
-        with:
-          name: core-compose-desktop
-          path: ~/.m2/repository/org/thisisthepy/compose
       - name: The scene as a JVM module
         if: runner.os == 'macOS'
         shell: bash
@@ -306,6 +265,10 @@ jobs:
           grep -q '^  platforms: \[ jvm \]$' scene/module.yaml
           perl -0pi -e 's/^  platforms: \[.*\]$/  platforms: [ jvm ]/m' common/module.yaml
           grep -q '^  platforms: \[ jvm \]$' common/module.yaml
+          # A JVM-only module is not common sources, where Kotlin accepts the optional-expectation
+          # annotation that keeps a type out of an Objective-C header; the JVM has no use for it.
+          grep -rl '^@kotlin.native.HiddenFromObjC$' common/src | xargs -r sed -i.bak '/^@kotlin.native.HiddenFromObjC$/d'
+          find common/src -name '*.bak' -delete
       - name: Publish the window modules to mavenLocal
         if: runner.os == 'macOS'
         shell: bash
@@ -537,13 +500,6 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      # Built once per CORE_EXTENDED_REF and restored from the cache after that.
-      - name: The core fork's Compose for macosArm64
-        uses: ./extended/ci/core-compose
-        with:
-          ref: ${{ env.CORE_EXTENDED_REF }}
-          targets: macosArm64
-
       - name: Cache the Kotlin toolchain and konan
         uses: actions/cache@v4
         with:
@@ -560,8 +516,10 @@ jobs:
         run: |
           set -euo pipefail
           perl -0pi -e 's/^  platforms: \[.*\]$/  platforms: [ macosArm64 ]/m' scene/module.yaml
+          # native/macos's tests put a real WKWebView in a slot, so it lists ../../apple-webview.
+          perl -0pi -e 's/^  platforms: \[.*\]$/  platforms: [ macosArm64 ]/m' apple-webview/module.yaml
           cp project.yaml project.yaml.all
-          printf 'modules:\n  - common\n  - scene\n  - native/macos\n' > project.yaml
+          printf 'modules:\n  - common\n  - scene\n  - native/macos\n  - apple-webview\n' > project.yaml
           ./kotlin publish mavenLocal
           cp project.yaml.all project.yaml
           find ~/.m2/repository/org/thisisthepy/compose/window -name '*.module' | sort
@@ -619,19 +577,12 @@ jobs:
           sparse-checkout: |
             extended/native-desktop/hello-awtfree
             extended/native-image/hello-awtfree/src/main/kotlin
-            extended/ci
       - uses: actions/checkout@v4
         with:
           repository: thisisthepy/compose-multiplatform-core-extended
           ref: ${{ env.CORE_EXTENDED_REF }}
           path: core-extended
           sparse-checkout: extended/window
-      - name: Make room for the Compose build
-        run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost \
-            /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/powershell \
-            /usr/local/lib/node_modules /usr/local/julia* /opt/microsoft /opt/google
-          df -h /
       - name: The X11, GL, fontconfig and FreeType development libraries
         run: |
           sudo apt-get update -q
@@ -653,13 +604,8 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q libx11-dev:arm64 libxext-dev:arm64 libgl-dev:arm64 libegl-dev:arm64 \
             libfontconfig-dev:arm64 libfreetype-dev:arm64
-      # Both architectures, because native/linux declares both and the toolchain resolves every
-      # platform a module declares.
-      - name: The core fork's Compose for Kotlin/Native Linux
-        uses: ./extended/ci/core-compose
-        with:
-          ref: ${{ env.CORE_EXTENDED_REF }}
-          targets: linuxX64 linuxArm64
+      # Compose for both architectures comes from Maven Central, because native/linux declares
+      # both and the toolchain resolves every platform a module declares.
       - name: Cache the Kotlin toolchain
         uses: actions/cache@v4
         with:

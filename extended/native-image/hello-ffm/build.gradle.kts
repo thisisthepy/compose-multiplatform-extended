@@ -10,9 +10,9 @@
 //
 // The application prints "ffm check ok" when all of it held.
 plugins {
-    kotlin("jvm") version "2.2.20"
-    kotlin("plugin.compose") version "2.2.20"
-    id("org.thisisthepy.compose") version "1.11.1-ext.1-dev"
+    kotlin("jvm") version "2.4.20"
+    kotlin("plugin.compose") version "2.4.20"
+    id("org.thisisthepy.compose") version "1.13.0-rc01-ext.2-dev"
 }
 
 val macos = System.getProperty("os.name").startsWith("Mac")
@@ -22,18 +22,18 @@ dependencies {
     implementation(project(":ffm-lib"))
     // An AwtFree image links the window layer and skiko whether or not the application opens a
     // window; this one opens none.
-    implementation("org.thisisthepy.compose.window:common:1.11.1-ext.1")
-    implementation("org.thisisthepy.compose.window:$windowArtifact:1.11.1-ext.1")
+    implementation("org.thisisthepy.compose.window:common:1.13.0-rc01-ext.2")
+    implementation("org.thisisthepy.compose.window:$windowArtifact:1.13.0-rc01-ext.2")
     implementation(compose.desktop.currentOs)
     // skiko-awt with the AWT switch, from compose-multiplatform-core-extended's
     // extended/skiko/build-skiko-awt.sh, as hello-awtfree takes it: packageNativeImage refuses an
     // AwtFree image whose skiko-awt has no switch.
-    implementation("org.thisisthepy.compose.skiko:skiko-awt:1.11.1-ext.1")
+    implementation("org.thisisthepy.compose.skiko:skiko-awt:1.13.0-rc01-ext.2")
 }
 
 configurations.all {
     resolutionStrategy.capabilitiesResolution.withCapability("org.jetbrains.skiko:skiko-awt") {
-        select("org.thisisthepy.compose.skiko:skiko-awt:1.11.1-ext.1")
+        select("org.thisisthepy.compose.skiko:skiko-awt:1.13.0-rc01-ext.2")
     }
 }
 

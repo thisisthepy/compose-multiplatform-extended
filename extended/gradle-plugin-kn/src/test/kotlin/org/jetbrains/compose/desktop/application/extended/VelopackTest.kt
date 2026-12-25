@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 class VelopackTest {
@@ -43,6 +44,15 @@ class VelopackTest {
         assertEquals("org.example.hello", VelopackPack.packId("org.example.hello", "Hello"))
         assertThrows(IllegalStateException::class.java) { VelopackPack.packId("a b", "Hello") }
         assertThrows(IllegalStateException::class.java) { VelopackPack.packId(null, "한글") }
+    }
+
+    @Test
+    fun vpkGetsAnEntitlementsFileWithTheExtensionItTakes(@TempDir work: File) {
+        val plist = work.resolve("default-entitlements.plist").apply { writeText("<plist/>") }
+        val taken = VelopackPack.entitlements(plist, work.resolve("tmp"))
+        assertEquals("default-entitlements.entitlements", taken.name)
+        assertEquals("<plist/>", taken.readText())
+        assertEquals(taken, VelopackPack.entitlements(taken, work))
     }
 
     @Test

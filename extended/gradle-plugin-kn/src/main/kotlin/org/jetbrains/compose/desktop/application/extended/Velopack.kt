@@ -163,6 +163,11 @@ internal object VelopackPack {
         addAll(extra)
     }
 
+    /** `vpk` refuses an entitlements file with another extension, and the plugin's own default is a `.plist`. */
+    fun entitlements(file: File, work: File): File =
+        if (file.extension == "entitlements") file
+        else file.copyTo(work.resolve("${file.nameWithoutExtension}.entitlements"), overwrite = true)
+
     private fun channelArgs(channel: String?) = if (channel == null) emptyList() else listOf("--channel", channel)
 
     /** Starts the executable below the directory of the script, through any link to the script. */
@@ -285,7 +290,7 @@ abstract class AbstractVelopackTask : AbstractComposeDesktopTask() {
                 mainExe = executable?.substringAfterLast('/'), title = title.get(), authors = vendor.orNull,
                 runtime = runtime.get(), channel = channel.orNull, icon = iconFile.orNull?.asFile,
                 releaseNotes = releaseNotes.orNull?.asFile, msi = msi.get(), signIdentity = signIdentity.orNull,
-                entitlements = entitlements.orNull?.asFile, keychain = signKeychain.orNull,
+                entitlements = entitlements.orNull?.asFile?.let { VelopackPack.entitlements(it, work) }, keychain = signKeychain.orNull,
                 extra = extraArgs.get(), output = out,
             )
         )

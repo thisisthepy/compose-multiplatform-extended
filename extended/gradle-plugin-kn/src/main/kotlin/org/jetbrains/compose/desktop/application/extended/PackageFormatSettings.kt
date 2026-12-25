@@ -5,6 +5,7 @@
 
 package org.jetbrains.compose.desktop.application.extended
 
+import org.gradle.api.Action
 import java.io.File
 
 /**
@@ -47,6 +48,44 @@ open class FlatpakSettings {
 
     /** The remote the runtime and SDK are installed from when missing. */
     var runtimeRemote: String = "flathub"
+
+    /** The repository `packageFlatpakRepository` makes, which an installed application is updated from. */
+    val repository: FlatpakRepositorySettings = FlatpakRepositorySettings()
+
+    fun repository(fn: Action<FlatpakRepositorySettings>) {
+        fn.execute(repository)
+    }
+}
+
+/**
+ * `flatpak { repository { ... } }`: a Flatpak repository to serve from any static web server.
+ * `flatpak update` and the software centers update the application from it. The task writes a
+ * directory with the repository itself (`repo`) and the `.flatpakref` a user installs from.
+ */
+open class FlatpakRepositorySettings {
+    /** The address the directory will be served at, such as `https://example.org/flatpak`. Required. */
+    var url: String? = null
+
+    /** What the software centers call the repository. Defaults to the application's name. */
+    var title: String? = null
+
+    /**
+     * The directory, kept between releases: a release is added to the repository that is there,
+     * so that an installed application downloads only what changed. Copy the published directory
+     * back here before the task on a machine that starts empty, such as a CI runner. Defaults to
+     * `flatpak/repository` in the build output.
+     */
+    var directory: File? = null
+
+    /**
+     * The id of the GPG key to sign with, and the GPG home it is in when that is not the user's.
+     * Without a key the repository is not signed, and Flatpak installs from it for one user only.
+     */
+    var gpgKey: String? = null
+    var gpgHome: File? = null
+
+    /** The `.flatpakrepo` the runtime is installed from when a user does not have it. */
+    var runtimeRepo: String = "https://dl.flathub.org/repo/flathub.flatpakrepo"
 }
 
 /**

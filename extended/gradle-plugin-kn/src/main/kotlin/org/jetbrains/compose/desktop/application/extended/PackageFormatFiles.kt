@@ -219,6 +219,38 @@ internal object FlatpakManifest {
     }
 }
 
+/** The files that name a Flatpak repository, and where things are in the directory that is served. */
+internal object FlatpakRepository {
+    /** flatpak-builder commits to this branch when neither the manifest nor an option names one. */
+    const val BRANCH = "master"
+
+    fun refFileName(appId: String) = "$appId.flatpakref"
+    fun repoFileName(appId: String) = "$appId.flatpakrepo"
+    fun join(address: String, path: String) = address.trimEnd('/') + "/" + path
+
+    fun ref(
+        appId: String, title: String, address: String, runtimeRepo: String, homepage: String?, publicKey: ByteArray?,
+    ): String = keyFile(
+        "Flatpak Ref",
+        "Title" to title, "Name" to appId, "Branch" to BRANCH, "Url" to join(address, "repo/"),
+        "Homepage" to homepage, "IsRuntime" to "false", "RuntimeRepo" to runtimeRepo, "GPGKey" to publicKey?.base64(),
+    )
+
+    fun repo(title: String, address: String, homepage: String?, publicKey: ByteArray?): String = keyFile(
+        "Flatpak Repo",
+        "Title" to title, "Url" to join(address, "repo/"), "Homepage" to homepage, "GPGKey" to publicKey?.base64(),
+    )
+
+    private fun ByteArray.base64() = java.util.Base64.getEncoder().encodeToString(this)
+
+    private fun keyFile(group: String, vararg entries: Pair<String, String?>): String = buildString {
+        appendLine("[$group]")
+        for ((key, value) in entries) {
+            if (value != null) appendLine("$key=${value.replace("\\", "\\\\").replace("\r", "").replace("\n", "\\n")}")
+        }
+    }
+}
+
 /** Just enough JSON to write a manifest whose keys stay in the order a reader expects. */
 internal sealed interface Json {
     data class Str(val value: String) : Json

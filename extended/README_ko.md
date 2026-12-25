@@ -288,11 +288,11 @@ compose.desktop.application {
 - 플러그인 ID: `org.thisisthepy.compose` (마커
   `org.thisisthepy.compose:org.thisisthepy.compose.gradle.plugin`)
 - 아티팩트: `org.thisisthepy.compose:compose-gradle-plugin`
-- 버전: `<upstream version>-ext.<N>`. 기본값은 `1.13.0-rc01-ext.2` 입니다(`gradle-plugins/gradle.properties`).
+- 버전: `<upstream version>-ext.<N>`. 기본값은 `1.13.0-ext.1` 입니다(`gradle-plugins/gradle.properties`).
   로컬 빌드는 `-ext.<N>-dev` 이고, probe 와 예제는 `1.13.0-rc01-ext.2-dev` 를 씁니다.
 - 별칭(`compose.desktop.currentOs`, `compose.foundation`, `compose.material3` 등)은
   compose-multiplatform-core-extended 의 `org.thisisthepy.compose.*` 라이브러리를 `-Pcompose.version`
-  과 `-Pcompose.material3.version`(`1.13.0-rc01-ext.2`)으로 가리킵니다.
+  과 `-Pcompose.material3.version`(`1.13.0-ext.1`)으로 가리킵니다.
   `compose("org.jetbrains.compose.ui:ui")` 도 포크의 좌표로 바뀝니다.
 - JetBrains Compose 로 빌드된 라이브러리(JetBrains 의 lifecycle, navigation, 대부분의 서드파티
   Compose 라이브러리)도 포크 위에서 돕니다. 그런 라이브러리가 가리키는 `org.jetbrains.compose.<x>:<y>`

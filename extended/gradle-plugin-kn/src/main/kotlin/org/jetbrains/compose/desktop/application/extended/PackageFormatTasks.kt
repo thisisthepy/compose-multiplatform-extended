@@ -35,7 +35,7 @@ import javax.imageio.ImageIO
 
 private fun File.makeExecutable() = apply { setExecutable(true, false) }
 
-private fun File.copyDirectory(into: File) {
+internal fun File.copyDirectory(into: File) {
     into.mkdirs()
     // `copyRecursively` keeps no permissions, and the executable bit is what has to survive.
     walkTopDown().forEach { source ->

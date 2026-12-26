@@ -116,7 +116,7 @@ Compose 플러그인은 업스트림의 `nativeDistributions` 를 확장합니�
 | `.exe` 폴더, `.msi` | 첫 버전은 병합됨. Velopack 이 대체할 예정이며 Velopack 변경은 아직 열리지 않음 |
 | Windows 설치용 `.exe`(Velopack `Setup.exe`) | 아직 열리지 않음 |
 | Velopack portable zip 으로 만드는 `.dmg` | 아직 열리지 않음 |
-| Flatpak, `.msix` | `TargetFormat.Flatpak` 과 `TargetFormat.Msix`. JVM 경로와 Kotlin/Native 경로 모두. `extended-bundles.yml` 이 요청 시 빌드합니다(Ubuntu 에서 Flatpak, Windows 에서 서명 없는 MSIX) |
+| Flatpak, `.msix` | `TargetFormat.Flatpak` 과 `TargetFormat.Msix`. JVM 경로와 Kotlin/Native 경로 모두. `extended-bundles.yml` 이 요청 시 빌드합니다(Ubuntu 에서 Flatpak, Windows 에서 서명 없는 MSIX). `packageFlatpakRepository` 는 앱을 Flatpak 저장소에도 넣습니다(`flatpak { repository { url; gpgKey } }`). 정적 웹 서버에 그대로 올리는 디렉터리이며, 사용자는 그 안의 `.flatpakref` 로 설치하고 `flatpak update` 로 업데이트합니다 |
 | 진짜 `.AppImage` 파일 | 별도 형식이 아닙니다. Velopack 패키저가 만듭니다(아래 참고) |
 | Kotlin/Native 링크 CI 셀 | `extended-native-image.yml` 에서 실행(macOS arm64, Linux x64/arm64). 패키징 태스크는 아직 CI 에서 돌리지 않습니다 |
 

@@ -166,7 +166,7 @@ lacks are added in the same style. Status of each, as of 2026-10-05:
 | `.exe` folder, `.msi` | first versions are merged; Velopack replaces them, and the Velopack change is not open yet |
 | Windows installer `.exe` (Velopack `Setup.exe`) | not open yet |
 | `.dmg` made from Velopack's portable zip | not open yet |
-| Flatpak, `.msix` | `TargetFormat.Flatpak` and `TargetFormat.Msix`, on the JVM and the Kotlin/Native path; built on request by `extended-bundles.yml` (Flatpak on Ubuntu, unsigned MSIX on Windows) |
+| Flatpak, `.msix` | `TargetFormat.Flatpak` and `TargetFormat.Msix`, on the JVM and the Kotlin/Native path; built on request by `extended-bundles.yml` (Flatpak on Ubuntu, unsigned MSIX on Windows). `packageFlatpakRepository` also adds the application to a Flatpak repository (`flatpak { repository { url; gpgKey } }`): a directory for any static web server, with the `.flatpakref` users install from and `flatpak update` follows |
 | a real `.AppImage` file | not a format of its own: it comes from the Velopack packager, see below |
 | Kotlin/Native link cells on CI | run in `extended-native-image.yml` (macOS arm64, Linux x64 and arm64); the packaging tasks are not run on CI yet |
 

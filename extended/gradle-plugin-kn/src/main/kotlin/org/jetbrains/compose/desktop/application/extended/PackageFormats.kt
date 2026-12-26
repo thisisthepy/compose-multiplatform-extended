@@ -122,17 +122,35 @@ internal class BundleContext(
             payloadUrl.set(nullable { settings.payloadUrl })
             destinationDir.set(outputDir(TargetFormat.Flatpak).map { it.dir("manifest") })
         }
-        return register<AbstractFlatpakBundleTask>("package", "Flatpak") {
+        fun AbstractFlatpakBuildTask.fromManifest() {
             dependsOn(manifest)
             enabled = TargetFormat.Flatpak.isCompatibleWithCurrentOS
             manifestDir.set(manifest.flatMap { it.destinationDir })
             appId.set(manifest.flatMap { it.appId })
             appName.set(manifest.flatMap { it.appName })
-            appVersion.set(manifest.flatMap { it.appVersion })
-            architecture.set(manifest.flatMap { it.architecture })
             runtimeRemote.set(project.provider { settings.runtimeRemote })
             flatpakBuilder.set(nullable { settings.flatpakBuilder })
             flatpak.set(nullable { settings.flatpak })
+        }
+        // Not part of packageFlatpak: it needs the address the repository is served at.
+        register<AbstractFlatpakRepositoryTask>("package", "FlatpakRepository") {
+            fromManifest()
+            val repository = settings.repository
+            url.set(nullable { repository.url })
+            title.set(manifest.flatMap { it.appName }.map { repository.title ?: it })
+            homepage.set(nullable { settings.homepage })
+            runtimeRepo.set(project.provider { repository.runtimeRepo })
+            gpgKey.set(nullable { repository.gpgKey })
+            gpgHome.set(nullable { repository.gpgHome })
+            destinationDir.set(
+                project.layout.dir(nullable { repository.directory })
+                    .orElse(outputDir(TargetFormat.Flatpak).map { it.dir("repository") })
+            )
+        }
+        return register<AbstractFlatpakBundleTask>("package", "Flatpak") {
+            fromManifest()
+            appVersion.set(manifest.flatMap { it.appVersion })
+            architecture.set(manifest.flatMap { it.architecture })
             destinationDir.set(outputDir(TargetFormat.Flatpak).map { it.dir("bundle") })
         }
     }

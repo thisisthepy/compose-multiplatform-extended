@@ -22,7 +22,7 @@ compose.desktop.application {
     mainClass = "hello.MainKt"
     nativeDistributions {
         packageName = "hello-bundles"
-        packageVersion = "1.0.0"
+        packageVersion = providers.gradleProperty("appVersion").orNull ?: "1.0.0"
         description = "A window with a button that counts how many times it was pressed, packaged by the Compose Multiplatform Extended plugin."
         vendor = "Example"
         targetFormats(TargetFormat.Flatpak, TargetFormat.Msix)
@@ -33,6 +33,12 @@ compose.desktop.application {
                 summary = "A window with a button"
                 developerName = "Example"
                 homepage = "https://github.com/thisisthepy/compose-multiplatform-extended"
+                // ./gradlew packageFlatpakRepository: the workflow serves the directory itself.
+                repository {
+                    url = "http://127.0.0.1:8765"
+                    gpgKey = providers.environmentVariable("FLATPAK_GPG_KEY").orNull
+                    gpgHome = providers.environmentVariable("FLATPAK_GPG_HOME").orNull?.let(::File)
+                }
             }
         }
         windows {

@@ -288,9 +288,9 @@ abstract class AbstractFlatpakManifestTask : AbstractBundleTask() {
     }
 }
 
-/** Builds the manifest with `flatpak-builder` and exports the result as a single-file `.flatpak` bundle. */
+/** Runs `flatpak-builder` on the manifest and commits the result to a Flatpak repository. */
 @DisableCachingByDefault(because = "Runs flatpak-builder")
-abstract class AbstractFlatpakBundleTask : AbstractComposeDesktopTask() {
+abstract class AbstractFlatpakBuildTask : AbstractComposeDesktopTask() {
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
     val manifestDir: DirectoryProperty = objects.directoryProperty()
@@ -300,12 +300,6 @@ abstract class AbstractFlatpakBundleTask : AbstractComposeDesktopTask() {
 
     @get:Input
     val appName: Property<String> = objects.property()
-
-    @get:Input
-    val appVersion: Property<String> = objects.property()
-
-    @get:Input
-    val architecture: Property<String> = objects.property()
 
     @get:Input
     val runtimeRemote: Property<String> = objects.property<String>().value("flathub")
@@ -319,22 +313,19 @@ abstract class AbstractFlatpakBundleTask : AbstractComposeDesktopTask() {
     @get:OutputDirectory
     val destinationDir: DirectoryProperty = objects.directoryProperty()
 
-    @TaskAction
-    fun run() {
+    protected fun flatpakTool(): File = flatpak.orNull ?: findTool("flatpak") ?: error("flatpak was not found.")
+
+    protected fun workDir(): File =
+        project.layout.buildDirectory.dir("compose/tmp/$name").get().asFile.apply { deleteRecursively(); mkdirs() }
+
+    /** Adds the application to [repo], which is made when it is not there. */
+    protected fun commitTo(repo: File, work: File, signing: List<String> = emptyList()) {
         check(System.getProperty("os.name").startsWith("Linux")) {
-            "A Flatpak bundle is built on Linux with flatpak-builder. The manifest task runs anywhere, and " +
+            "A Flatpak is built on Linux with flatpak-builder. The manifest task runs anywhere, and " +
                 "the manifest it writes can be built on a Linux machine."
         }
         val builder = flatpakBuilder.orNull ?: findTool("flatpak-builder")
             ?: error("flatpak-builder was not found. Install it (Debian and Ubuntu: apt-get install flatpak flatpak-builder).")
-        val flatpakTool = flatpak.orNull ?: findTool("flatpak") ?: error("flatpak was not found.")
-        val work = project.layout.buildDirectory.dir("compose/tmp/$name").get().asFile.apply { deleteRecursively(); mkdirs() }
-        val repo = work.resolve("repo")
-        val manifest = manifestDir.ioFile.resolve("${appId.get()}.json")
-        val out = destinationDir.ioFile.apply { mkdirs() }
-        val bundle = out.resolve(FlatpakNames.bundleFileName(appName.get(), appVersion.get(), architecture.get()))
-        bundle.delete()
-
         runExternalTool(
             tool = builder,
             args = listOf(
@@ -342,12 +333,34 @@ abstract class AbstractFlatpakBundleTask : AbstractComposeDesktopTask() {
                 "--install-deps-from=${runtimeRemote.get()}",
                 "--state-dir=${work.resolve("state").absolutePath}",
                 "--repo=${repo.absolutePath}",
-                work.resolve("build").absolutePath, manifest.absolutePath,
+            ) + signing + listOf(
+                work.resolve("build").absolutePath, manifestDir.ioFile.resolve("${appId.get()}.json").absolutePath,
             ),
             workingDir = manifestDir.ioFile,
         )
+    }
+}
+
+/** Builds the manifest with `flatpak-builder` and exports the result as a single-file `.flatpak` bundle. */
+@DisableCachingByDefault(because = "Runs flatpak-builder")
+abstract class AbstractFlatpakBundleTask : AbstractFlatpakBuildTask() {
+    @get:Input
+    val appVersion: Property<String> = objects.property()
+
+    @get:Input
+    val architecture: Property<String> = objects.property()
+
+    @TaskAction
+    fun run() {
+        val work = workDir()
+        val repo = work.resolve("repo")
+        val out = destinationDir.ioFile.apply { mkdirs() }
+        val bundle = out.resolve(FlatpakNames.bundleFileName(appName.get(), appVersion.get(), architecture.get()))
+        bundle.delete()
+
+        commitTo(repo, work)
         runExternalTool(
-            tool = flatpakTool,
+            tool = flatpakTool(),
             args = listOf("build-bundle", repo.absolutePath, bundle.absolutePath, appId.get()),
         )
         check(bundle.isFile) { "flatpak build-bundle wrote no ${bundle.name}" }
@@ -355,6 +368,82 @@ abstract class AbstractFlatpakBundleTask : AbstractComposeDesktopTask() {
         logger.lifecycle("The distribution is written to ${bundle.canonicalPath}")
         logger.lifecycle("Checksum: ${sum.readText().trim()}")
         logger.lifecycle("Install it with: flatpak install --user ${bundle.name}")
+    }
+}
+
+/**
+ * Adds the application to the Flatpak repository in [destinationDir], and writes the files that
+ * name it: `<app id>.flatpakref`, which installs the application and adds the repository, and
+ * `<app id>.flatpakrepo`, which adds the repository alone. The directory is served as it is by
+ * any static web server at [url].
+ */
+@DisableCachingByDefault(because = "Runs flatpak-builder and adds to a repository that is there")
+abstract class AbstractFlatpakRepositoryTask : AbstractFlatpakBuildTask() {
+    @get:Input
+    @get:Optional
+    val url: Property<String> = objects.property()
+
+    @get:Input
+    val title: Property<String> = objects.property()
+
+    @get:Input
+    @get:Optional
+    val homepage: Property<String> = objects.property()
+
+    @get:Input
+    val runtimeRepo: Property<String> = objects.property()
+
+    @get:Input
+    @get:Optional
+    val gpgKey: Property<String> = objects.property()
+
+    @get:Internal
+    val gpgHome: Property<File> = objects.property()
+
+    @TaskAction
+    fun run() {
+        val address = checkNotNull(url.orNull) {
+            "The Flatpak repository needs the address it will be served at. Set " +
+                "nativeDistributions.linux.flatpak { repository { url } }."
+        }
+        val work = workDir()
+        val out = destinationDir.ioFile.apply { mkdirs() }
+        val repo = out.resolve("repo")
+        val signing = gpgKey.orNull?.let { key ->
+            listOf("--gpg-sign=$key") + listOfNotNull(gpgHome.orNull?.let { "--gpg-homedir=${it.absolutePath}" })
+        }.orEmpty()
+        val publicKey = gpgKey.orNull?.let { exportKey(it, work.resolve("key.gpg")) }
+        if (publicKey == null) {
+            logger.warn("The Flatpak repository is not signed, so Flatpak installs from it only with --user. Set flatpak { repository { gpgKey } }.")
+        }
+
+        commitTo(repo, work, signing)
+        runExternalTool(
+            tool = flatpakTool(),
+            args = listOf("build-update-repo", "--title=${title.get()}", "--generate-static-deltas", "--prune") +
+                signing + repo.absolutePath,
+        )
+
+        val ref = out.resolve(FlatpakRepository.refFileName(appId.get()))
+        ref.writeText(
+            FlatpakRepository.ref(
+                appId = appId.get(), title = title.get(), address = address,
+                runtimeRepo = runtimeRepo.get(), homepage = homepage.orNull, publicKey = publicKey,
+            )
+        )
+        out.resolve(FlatpakRepository.repoFileName(appId.get())).writeText(
+            FlatpakRepository.repo(title = title.get(), address = address, homepage = homepage.orNull, publicKey = publicKey)
+        )
+        logger.lifecycle("The Flatpak repository is written to ${out.canonicalPath}. Serve the directory at $address")
+        logger.lifecycle("Install it with: flatpak install ${if (publicKey == null) "--user " else ""}${FlatpakRepository.join(address, ref.name)}")
+    }
+
+    private fun exportKey(key: String, target: File): ByteArray {
+        val gpg = findTool("gpg") ?: error("gpg was not found; it exports the key users check the repository with.")
+        val home = gpgHome.orNull?.let { listOf("--homedir", it.absolutePath) }.orEmpty()
+        runExternalTool(gpg, home + listOf("--batch", "--yes", "--output", target.absolutePath, "--export", key))
+        check(target.isFile && target.length() > 0) { "gpg has no public key $key" }
+        return target.readBytes()
     }
 }
 

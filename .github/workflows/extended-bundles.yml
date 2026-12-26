@@ -95,6 +95,34 @@ jobs:
             test "$status" -eq 124
           '
 
+      # Two releases into one signed repository: the first is installed from the .flatpakref, and
+      # `flatpak update` brings the second.
+      - name: Install from the Flatpak repository and update from it
+        working-directory: extended/gradle-plugin-kn/samples/hello-bundles
+        run: |
+          export FLATPAK_GPG_HOME="$RUNNER_TEMP/gpg"
+          mkdir -m 700 "$FLATPAK_GPG_HOME"
+          gpg --homedir "$FLATPAK_GPG_HOME" --batch --passphrase '' --quick-generate-key "Hello Bundles <hello@example.org>" ed25519 sign never
+          FLATPAK_GPG_KEY="$(gpg --homedir "$FLATPAK_GPG_HOME" --list-keys --with-colons | awk -F: '$1 == "fpr" { print $10; exit }')"
+          export FLATPAK_GPG_KEY
+          site=build/compose/binaries/main/flatpak/repository
+          id=io.github.thisisthepy.HelloBundles
+          dbus-run-session -- ./gradlew --no-daemon packageFlatpakRepository --stacktrace
+          cat "$site/$id.flatpakref"
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory "$site" > /dev/null 2>&1 &
+          server=$!
+          trap 'kill $server' EXIT
+          for _ in $(seq 20); do curl -fs "http://127.0.0.1:8765/$id.flatpakref" > /dev/null && break; sleep 0.5; done
+          flatpak --user uninstall --noninteractive "$id" || true
+          dbus-run-session -- flatpak --user install --noninteractive "http://127.0.0.1:8765/$id.flatpakref"
+          commit() { flatpak --user info --show-commit "$id"; }
+          first="$(commit)"
+          flatpak --user info "$id" | grep -E '^ *Version: 1\.0\.0$'
+          dbus-run-session -- ./gradlew --no-daemon packageFlatpakRepository -PappVersion=1.1.0 --stacktrace
+          dbus-run-session -- flatpak --user update --noninteractive "$id"
+          flatpak --user info "$id" | grep -E '^ *Version: 1\.1\.0$'
+          test "$first" != "$(commit)"
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:

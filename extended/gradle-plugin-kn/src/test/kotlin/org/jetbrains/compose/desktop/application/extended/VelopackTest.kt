@@ -76,8 +76,21 @@ class VelopackTest {
         val args = pack(OS.MacOS, identity = "-")
         assertEquals("-", args.valueOf("--signAppIdentity"))
         assertTrue("--noInst" in args)
-        assertFalse("--mainExe" in args)
+        assertEquals("hello.exe", args.valueOf("--mainExe"), "vpk looks for the package id's name otherwise")
         assertFalse("--signAppIdentity" in pack(OS.Linux, identity = "-"))
+    }
+
+    @Test
+    fun theMacOSExecutableIsTheOneTheBundleNames() {
+        val plist = """
+            <dict>
+              <key>CFBundleName</key> <string>Hello</string>
+              <key>CFBundleExecutable</key>
+              <string>hello-bundles</string>
+            </dict>
+        """
+        assertEquals("hello-bundles", VelopackPack.bundleExecutable(plist))
+        assertThrows(IllegalStateException::class.java) { VelopackPack.bundleExecutable("<dict></dict>") }
     }
 
     @Test

@@ -147,8 +147,8 @@ internal object VelopackPack {
         option("--packTitle", title)
         option("--packAuthors", authors)
         option("--runtime", runtime)
-        // The executable of a macOS bundle is in its Info.plist.
-        if (os != OS.MacOS) option("--mainExe", mainExe)
+        // Without it vpk looks for an executable named like the package id, on macOS too.
+        option("--mainExe", mainExe)
         option("--icon", icon?.absolutePath)
         option("--releaseNotes", releaseNotes?.absolutePath)
         addAll(channelArgs(channel))
@@ -170,6 +170,11 @@ internal object VelopackPack {
 
     private fun channelArgs(channel: String?) = if (channel == null) emptyList() else listOf("--channel", channel)
 
+    /** The name of a macOS application's executable, from its `Info.plist` (XML, as jpackage and this plugin write it). */
+    fun bundleExecutable(infoPlist: String): String =
+        Regex("<key>\\s*CFBundleExecutable\\s*</key>\\s*<string>([^<]+)</string>").find(infoPlist)?.groupValues?.get(1)?.trim()
+            ?: error("The application's Info.plist names no CFBundleExecutable")
+
     /** Starts the executable below the directory of the script, through any link to the script. */
     fun launcher(executablePath: String): String =
         "#!/bin/sh\nexec \"\$(dirname \"\$(readlink -f \"\$0\")\")/$executablePath\" \"\$@\"\n"
@@ -182,7 +187,7 @@ abstract class AbstractVelopackTask : AbstractComposeDesktopTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     val payloadDir: DirectoryProperty = objects.directoryProperty()
 
-    /** The executable's path inside [payloadDir], with forward slashes. Not used on macOS. */
+    /** The executable's path inside [payloadDir], with forward slashes. Unset on macOS, where the bundle names it. */
     @get:Input
     @get:Optional
     val executablePath: Property<String> = objects.property()
@@ -268,6 +273,8 @@ abstract class AbstractVelopackTask : AbstractComposeDesktopTask() {
 
         val payload = payloadDir.ioFile
         val executable = executablePath.orNull
+        val bundleExecutable =
+            if (currentOS == OS.MacOS) VelopackPack.bundleExecutable(payload.resolve("Contents/Info.plist").readText()) else null
         if (executable != null) {
             check(payload.resolve(executable).isFile) { "The payload has no executable at $executable (looked in ${payload.absolutePath})" }
         }
@@ -287,7 +294,7 @@ abstract class AbstractVelopackTask : AbstractComposeDesktopTask() {
             tool,
             VelopackPack.pack(
                 os = currentOS, packId = packId.get(), version = version, packDir = packDir,
-                mainExe = executable?.substringAfterLast('/'), title = title.get(), authors = vendor.orNull,
+                mainExe = bundleExecutable ?: executable?.substringAfterLast('/'), title = title.get(), authors = vendor.orNull,
                 runtime = runtime.get(), channel = channel.orNull, icon = iconFile.orNull?.asFile,
                 releaseNotes = releaseNotes.orNull?.asFile, msi = msi.get(), signIdentity = signIdentity.orNull,
                 entitlements = entitlements.orNull?.asFile?.let { VelopackPack.entitlements(it, work) }, keychain = signKeychain.orNull,

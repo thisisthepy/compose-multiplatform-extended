@@ -386,11 +386,11 @@ The plugin is published under this fork's own name, so that it can sit beside Je
   modules to Gradle, and the classpath carries two Compose UIs. `material-icons-extended`,
   which only JetBrains publishes, stays JetBrains' (`material-icons-core` is the fork's from 1.13). `org.thisisthepy.compose.substituteJetBrainsCompose=false`
   in `gradle.properties` keeps every JetBrains module as it is asked for.
-  This applies where the libraries are jars (the JVM and Android). Kotlin/Native, Wasm and JS
-  keep the JetBrains modules a library asks for: a klib is linked against the modules it was
-  compiled with by name, the fork's klibs are named `org.thisisthepy.compose.*`, and a library
-  built against JetBrains' klibs fails on them at run time with an `IrLinkageError`
-  (compose-multiplatform-core-extended [#431](https://github.com/thisisthepy/compose-multiplatform-core-extended/issues/431)).
+  This applies on the JVM, Android and Kotlin/Native. A klib is linked against the modules it was
+  compiled with by name, and the fork's klibs are named `org.thisisthepy.compose.*`, so on
+  Kotlin/Native the plugin also gives those names as the fork's in the manifest of each library it
+  resolves; the library's code is not changed. Wasm and JS keep the JetBrains modules a library asks
+  for (compose-multiplatform-core-extended [#431](https://github.com/thisisthepy/compose-multiplatform-core-extended/issues/431)).
 - `components-resources` is the fork's from 1.13, on every platform:
   `org.thisisthepy.compose.components:components-resources` at the Compose version, which
   `compose.components.resources` names and which a request for JetBrains'

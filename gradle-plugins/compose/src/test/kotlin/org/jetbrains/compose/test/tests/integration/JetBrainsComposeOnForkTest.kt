@@ -5,10 +5,13 @@
 
 package org.jetbrains.compose.test.tests.integration
 
+import org.jetbrains.compose.internal.utils.OS
+import org.jetbrains.compose.internal.utils.currentOS
 import org.jetbrains.compose.test.utils.GradlePluginTestBase
 import org.jetbrains.compose.test.utils.TestProject
 import org.jetbrains.compose.test.utils.checks
 import org.jetbrains.compose.test.utils.modify
+import org.junit.jupiter.api.Assumptions
 import org.junit.jupiter.api.Test
 
 /**
@@ -56,6 +59,21 @@ class JetBrainsComposeOnForkTest : GradlePluginTestBase() {
         gradle("dependencies", "--configuration", "runtimeClasspath").checks {
             check.logContains("org.jetbrains.compose.ui:ui-desktop:1.7.3")
             check.logDoesntContain(" -> org.thisisthepy.compose.ui:ui")
+        }
+    }
+
+    /** Coil's klib names JetBrains' modules; without the change to it the call into ui-unit is an IrLinkageError. */
+    @Test
+    fun aLibraryBuiltOnJetBrainsKlibsRunsOnMacosNative() {
+        Assumptions.assumeTrue(currentOS == OS.MacOS)
+        with(testProject("misc/jetBrainsLibraryOnNative")) {
+            gradle("dependencies", "--configuration", "macosArm64CompileKlibraries").checks {
+                check.logContains(" -> org.thisisthepy.compose.ui:ui:$forkVersion")
+                check.logDoesntContain("org.jetbrains.compose.ui:ui-macosarm64:")
+            }
+            gradle("runDebugExecutableMacosArm64").checks {
+                check.logContains("coil on the fork: ok")
+            }
         }
     }
 }

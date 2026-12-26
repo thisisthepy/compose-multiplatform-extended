@@ -162,21 +162,41 @@ lacks are added in the same style. Status of each, as of 2026-10-05:
 | `.app`, `.dmg` | merged (upstream's tasks, plus signing and notarization); not yet built on CI |
 | `.pkg` (App Store form) | merged; not yet built on CI |
 | `.deb`, `.rpm` | merged; not yet built on CI |
-| `.AppImage` | a first task is merged; the self-updating Velopack AppImage is not started |
-| `.exe` folder, `.msi` | first versions are merged; Velopack replaces them, and the Velopack change is not open yet |
-| Windows installer `.exe` (Velopack `Setup.exe`) | not open yet |
-| `.dmg` made from Velopack's portable zip | not open yet |
+| `.AppImage` | `packageVelopack` makes the self-updating one; the first task (`packageAppImageNative...`) is still there |
+| `.exe` folder, `.msi` | `packageVelopack` makes the `.msi`; the first versions (`packageExeNative...`, `packageMsiNative...`) are still there |
+| Windows installer `.exe` (Velopack `Setup.exe`) | `packageVelopack` |
+| `.dmg` made from Velopack's portable zip | `packageVelopack` |
 | Flatpak, `.msix` | `TargetFormat.Flatpak` and `TargetFormat.Msix`, on the JVM and the Kotlin/Native path; built on request by `extended-bundles.yml` (Flatpak on Ubuntu, unsigned MSIX on Windows). `packageFlatpakRepository` also adds the application to a Flatpak repository (`flatpak { repository { url; gpgKey } }`): a directory for any static web server, with the `.flatpakref` users install from and `flatpak update` follows |
 | a real `.AppImage` file | not a format of its own: it comes from the Velopack packager, see below |
 | Kotlin/Native link cells on CI | run in `extended-native-image.yml` (macOS arm64, Linux x64 and arm64); the packaging tasks are not run on CI yet |
 
-Velopack is meant to build the direct distribution formats on every OS: the Windows `Setup.exe`
-and `.msi`, the macOS `.dmg` (made from the `.app` in Velopack's portable zip, because Velopack
-makes no dmg itself), and the Linux `.AppImage`. That is the plan, not the state. Owner, 2026-10-05:
+Velopack builds the direct distribution formats on every OS, from one block and one task,
+`packageVelopack` (`packageVelopackNative...` for a Kotlin/Native application):
+
+```kotlin
+nativeDistributions {
+    velopack {
+        packId = "org.example.hello"          // must not change between releases
+        feedUrl = "https://example.org/feed"  // where the last release is, for the delta package
+    }
+}
+```
+
+| OS | Packages | Feed |
+|---|---|---|
+| Windows | `Setup.exe`, `.msi`, a portable zip | `releases.win.json`, full and delta packages |
+| macOS | `.dmg` (from the `.app` in the portable zip, because Velopack makes no dmg), the portable zip | `releases.osx.json`, full and delta packages |
+| Linux | a self-updating `.AppImage` | `releases.linux.json`, full and delta packages |
+
+Upload the whole output directory to one address. The build machine needs the .NET SDK, with
+which the plugin installs Velopack's `vpk` at a fixed version. On macOS the application is signed
+again after Velopack adds its updater, with the certificate of `macOS { signing }` or ad hoc.
+The application has to start the Velopack SDK first thing in `main`: `Setup.exe` starts the
+application with `--veloapp-...` arguments and waits for it to exit. Owner, 2026-10-05:
 
 > [user] "윈도우는 Velopack으로 하자. NSIS랑 wix는 너무 별로야."
 
-The plugin is to produce the packages and the update feed artifacts (full and delta packages and
+The plugin produces the packages and the update feed artifacts (full and delta packages and
 `releases.<channel>.json`). Updating an installed application is not the plugin's job:
 application developers use the Velopack SDK directly. Owner, 2026-10-05:
 

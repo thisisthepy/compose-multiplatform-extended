@@ -112,19 +112,23 @@ Compose 플러그인은 업스트림의 `nativeDistributions` 를 확장합니�
 | `.app`, `.dmg` | 병합됨(업스트림 태스크에 서명과 공증 추가). 아직 CI 에서 빌드하지 않음 |
 | `.pkg`(App Store 형식) | 병합됨. 아직 CI 에서 빌드하지 않음 |
 | `.deb`, `.rpm` | 병합됨. 아직 CI 에서 빌드하지 않음 |
-| `.AppImage` | 첫 태스크는 병합됨. 자동 업데이트되는 Velopack AppImage 는 시작하지 않음 |
-| `.exe` 폴더, `.msi` | 첫 버전은 병합됨. Velopack 이 대체할 예정이며 Velopack 변경은 아직 열리지 않음 |
-| Windows 설치용 `.exe`(Velopack `Setup.exe`) | 아직 열리지 않음 |
-| Velopack portable zip 으로 만드는 `.dmg` | 아직 열리지 않음 |
+| `.AppImage` | `packageVelopack` 이 자동 업데이트되는 AppImage 를 만듭니다. 첫 태스크(`packageAppImageNative...`)도 남아 있습니다 |
+| `.exe` 폴더, `.msi` | `packageVelopack` 이 `.msi` 를 만듭니다. 첫 버전(`packageExeNative...`, `packageMsiNative...`)도 남아 있습니다 |
+| Windows 설치용 `.exe`(Velopack `Setup.exe`) | `packageVelopack` |
+| Velopack portable zip 으로 만드는 `.dmg` | `packageVelopack` |
 | Flatpak, `.msix` | `TargetFormat.Flatpak` 과 `TargetFormat.Msix`. JVM 경로와 Kotlin/Native 경로 모두. `extended-bundles.yml` 이 요청 시 빌드합니다(Ubuntu 에서 Flatpak, Windows 에서 서명 없는 MSIX). `packageFlatpakRepository` 는 앱을 Flatpak 저장소에도 넣습니다(`flatpak { repository { url; gpgKey } }`). 정적 웹 서버에 그대로 올리는 디렉터리이며, 사용자는 그 안의 `.flatpakref` 로 설치하고 `flatpak update` 로 업데이트합니다 |
 | 진짜 `.AppImage` 파일 | 별도 형식이 아닙니다. Velopack 패키저가 만듭니다(아래 참고) |
 | Kotlin/Native 링크 CI 셀 | `extended-native-image.yml` 에서 실행(macOS arm64, Linux x64/arm64). 패키징 태스크는 아직 CI 에서 돌리지 않습니다 |
 
-Velopack 은 모든 OS 의 직접 배포 형식(Windows `Setup.exe` 와 `.msi`, macOS `.dmg`, Linux `.AppImage`)을 만들 계획입니다. 계획이지 현재 상태가 아닙니다. 소유자, 2026-10-05:
+Velopack 이 모든 OS 의 직접 배포 형식을 만듭니다. `nativeDistributions { velopack { packId = "org.example.hello" } }` 를 적으면
+`packageVelopack` 태스크(Kotlin/Native 앱은 `packageVelopackNative...`)가 생깁니다. Windows 는 `Setup.exe` 와 `.msi`, macOS 는 `.dmg`,
+Linux 는 자동 업데이트되는 `.AppImage` 이고, 세 OS 모두 업데이트 피드(`releases.<channel>.json`, 전체와 델타 패키지)가 함께 나옵니다. `feedUrl` 에
+지난 릴리스가 있는 주소를 적으면 델타 패키지를 만듭니다. 빌드하는 컴퓨터에는 .NET SDK 가 필요하고, 앱은 `main` 맨 앞에서 Velopack SDK 를
+시작해야 합니다. `Setup.exe` 가 `--veloapp-...` 인자로 앱을 실행하고 끝나기를 기다리기 때문입니다. 소유자, 2026-10-05:
 
 > [user] "윈도우는 Velopack으로 하자. NSIS랑 wix는 너무 별로야."
 
-플러그인은 패키지와 업데이트 피드 산출물을 만들 예정입니다. 설치된 앱을 업데이트하는 일은 플러그인의 몫이 아니며, 앱 개발자는 Velopack SDK 를 직접 씁니다. 소유자, 2026-10-05:
+플러그인은 패키지와 업데이트 피드 산출물을 만듭니다. 설치된 앱을 업데이트하는 일은 플러그인의 몫이 아니며, 앱 개발자는 Velopack SDK 를 직접 씁니다. 소유자, 2026-10-05:
 
 > [user] "업데이트 sdk 때문에 그런거면 그건 우리가 커버쳐줄 부분은 아닌거같아."
 

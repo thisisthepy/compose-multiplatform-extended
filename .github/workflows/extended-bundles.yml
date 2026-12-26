@@ -1,5 +1,6 @@
 # Builds the Flatpak and MSIX target formats of the extended plugin from the
-# hello-bundles sample: the Flatpak on Ubuntu, the MSIX on Windows. The
+# hello-bundles sample: the Flatpak on Ubuntu, the MSIX on Windows. Then the Velopack packages
+# (Setup.exe and .msi, .dmg, .AppImage) on every OS, two releases each. The
 # plugin is built from this checkout and published to the local Maven repository, so what is
 # packaged is the code under review. The Compose libraries are the fork's 1.13.0-rc01-ext.2 from Maven
 # Central. Not 1.11.1-ext.1: its POMs on Central lack the marker that makes Gradle read the module
@@ -195,4 +196,124 @@ jobs:
             extended/gradle-plugin-kn/samples/hello-bundles/build/compose/binaries/main/msix/INSTALL-msix.txt
             extended/gradle-plugin-kn/samples/hello-bundles/build/compose/reports/msix-wack-report.xml
             extended/gradle-plugin-kn/samples/hello-bundles/build/compose/binaries/main/msix/layout/AppxManifest.xml
+          if-no-files-found: ignore
+
+  velopack:
+    name: Velopack (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ windows-latest, macos-15, ubuntu-24.04 ]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+
+      - name: Plugin to the local repository
+        working-directory: gradle-plugins
+        run: ./gradlew --no-daemon -q :compose:publishToMavenLocal :jdk-version-probe:publishToMavenLocal -Pdeploy.version=1.13.0-rc01-ext.2-dev -Pcompose.version=1.13.0-rc01-ext.2 -Pcompose.material3.version=1.13.0-rc01-ext.2
+
+      - name: Two releases
+        working-directory: extended/gradle-plugin-kn/samples/hello-bundles
+        env:
+          VELOPACK_RELEASES: ${{ github.workspace }}/releases
+        run: |
+          ./gradlew --no-daemon packageVelopack --stacktrace
+          ls -l "$VELOPACK_RELEASES"
+          ./gradlew --no-daemon packageVelopack -PappVersion=1.1.0 --stacktrace
+          ls -l "$VELOPACK_RELEASES"
+
+      - name: vpk's own output
+        if: failure()
+        working-directory: extended/gradle-plugin-kn/samples/hello-bundles
+        run: |
+          shopt -s nullglob
+          for log in build/compose/logs/packageVelopack/*; do echo "== $log"; tail -n 80 "$log"; done
+
+      - name: The packages and the feed are there
+        working-directory: releases
+        run: |
+          case "$RUNNER_OS" in
+            Windows) channel=win; packages=( ./*-Setup.exe ./*.msi ) ;;
+            macOS) channel=osx; packages=( ./*-1.1.0.dmg ) ;;
+            Linux) channel=linux; packages=( ./*.AppImage ) ;;
+          esac
+          for package in "${packages[@]}"; do test -s "$package" || { echo "::error::no $package"; exit 1; }; done
+          cat "releases.$channel.json"
+          python3 - "releases.$channel.json" <<'PY'
+          import json, sys
+          assets = {(a["Version"], a["Type"]) for a in json.load(open(sys.argv[1]))["Assets"]}
+          missing = {("1.0.0", "Full"), ("1.1.0", "Full"), ("1.1.0", "Delta")} - assets
+          assert not missing, f"the feed lacks {missing}: {assets}"
+          PY
+
+      - name: The AppImage runs
+        if: runner.os == 'Linux'
+        working-directory: releases
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends xvfb xauth libgl1 libegl1 libgl1-mesa-dri fontconfig
+          image="$(ls ./*.AppImage)"
+          chmod +x "$image"
+          set +e
+          APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a -s "-screen 0 1280x800x24" timeout 40 "$image"
+          status=$?
+          echo "exit status $status"
+          test "$status" -eq 124
+
+      - name: The application in the .dmg is signed and starts
+        if: runner.os == 'macOS'
+        working-directory: releases
+        run: |
+          shasum -a 256 -c ./*-1.1.0.dmg.sha256
+          mount="$RUNNER_TEMP/dmg"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount" ./*-1.1.0.dmg
+          trap 'hdiutil detach "$mount" -force' EXIT
+          app="$(ls -d "$mount"/*.app)"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          test -L "$mount/Applications"
+          "$app/Contents/MacOS/hello-bundles" &
+          pid=$!
+          sleep 20
+          kill "$pid"
+
+      # What an installed application does with the feed, without the SDK: Velopack's updater, which is in the
+      # bundle, builds the new package from the delta and replaces the application with it.
+      - name: An installed 1.0.0 becomes 1.1.0
+        if: runner.os == 'macOS'
+        working-directory: releases
+        run: |
+          work="$RUNNER_TEMP/update"
+          mkdir -p "$work/old"
+          old="$(ls "$PWD"/*-1.0.0-osx-full.nupkg)"
+          unzip -q "$old" -d "$work/old"
+          app="$work/hello.app"
+          ditto "$work/old/lib/app" "$app"
+          chmod +x "$app"/Contents/MacOS/*
+          version() { /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$app/Contents/Info.plist"; }
+          test "$(version)" = 1.0.0
+          update="$app/Contents/MacOS/UpdateMac"
+          "$update" patch --old "$old" --delta "$(ls "$PWD"/*-1.1.0-osx-delta.nupkg)" --output "$work/new.nupkg"
+          "$update" apply --silent --norestart --rootDir "$app" --packageDir "$work/packages" --log "$work/update.log" --package "$work/new.nupkg"
+          test "$(version)" = 1.1.0
+          codesign --verify --deep --strict --verbose=2 "$app"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: velopack-${{ runner.os }}
+          path: releases/
           if-no-files-found: ignore

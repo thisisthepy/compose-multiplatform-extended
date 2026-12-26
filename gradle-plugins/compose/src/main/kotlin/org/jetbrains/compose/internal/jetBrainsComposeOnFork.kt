@@ -76,7 +76,7 @@ internal fun forkPublishes(subgroup: String, module: String, forkVersion: String
 }
 
 // Read by name: the Kotlin plugin's attribute, whatever class loader its type comes from.
-private val kotlinPlatformType = Attribute.of("org.jetbrains.kotlin.platform.type", KotlinPlatformType::class.java)
+internal val kotlinPlatformType = Attribute.of("org.jetbrains.kotlin.platform.type", KotlinPlatformType::class.java)
 
 /**
  * Whether a configuration of this Kotlin platform (null when it names none, as a plain Java or a

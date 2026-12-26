@@ -11,7 +11,6 @@ import org.gradle.api.artifacts.transform.InputArtifact
 import org.gradle.api.artifacts.transform.TransformAction
 import org.gradle.api.artifacts.transform.TransformOutputs
 import org.gradle.api.artifacts.transform.TransformParameters
-import org.gradle.api.artifacts.type.ArtifactTypeDefinition
 import org.gradle.api.attributes.Attribute
 import org.gradle.api.file.FileSystemLocation
 import org.gradle.api.provider.Property
@@ -108,18 +107,27 @@ internal abstract class ComposeNamesInKlib : TransformAction<ComposeNamesInKlib.
  * Libraries built against JetBrains' Compose klibs link on the fork's on Kotlin/Native
  * (compose-multiplatform-core-extended#431). A klib finds the modules it was compiled with by the
  * names in its manifest, `org.jetbrains.compose.ui:ui`, and the fork's are named
- * `org.thisisthepy.compose.ui:ui`. Every klib a configuration resolves therefore passes through
+ * `org.thisisthepy.compose.ui:ui`. Every klib a Kotlin/Native configuration resolves therefore passes through
  * [ComposeNamesInKlib], which gives those names as the fork's and leaves the code untouched.
  */
 internal fun Project.nameForkComposeInKlibs(forkGroup: String, forkVersion: String) {
     dependencies.artifactTypes.maybeCreate(KLIB).attributes.attribute(composeNames, NAMES_AS_BUILT)
     dependencies.registerTransform(ComposeNamesInKlib::class.java) {
-        it.from.attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, KLIB).attribute(composeNames, NAMES_AS_BUILT)
-        it.to.attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, KLIB).attribute(composeNames, NAMES_FORK)
+        // Not by artifact type: libraries say "klib" or, the older ones, "org.jetbrains.kotlin.klib".
+        it.from.attribute(composeNames, NAMES_AS_BUILT)
+        it.to.attribute(composeNames, NAMES_FORK)
         it.parameters.forkGroup.set(forkGroup)
         it.parameters.forkVersion.set(forkVersion)
     }
-    configurations.configureEach {
-        if (it.isCanBeResolved && !it.isCanBeConsumed) it.attributes.attribute(composeNames, NAMES_FORK)
+    // After evaluation: the Kotlin plugin creates a configuration first and says afterwards that it
+    // is not consumable. One that is consumable is left out, or the attribute would be published.
+    afterEvaluate {
+        configurations.configureEach {
+            if (it.isCanBeResolved && !it.isCanBeConsumed &&
+                it.attributes.getAttribute(kotlinPlatformType)?.toString() == "native"
+            ) {
+                it.attributes.attribute(composeNames, NAMES_FORK)
+            }
+        }
     }
 }

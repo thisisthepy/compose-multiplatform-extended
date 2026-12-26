@@ -62,7 +62,7 @@ class JetBrainsComposeOnForkTest : GradlePluginTestBase() {
         }
     }
 
-    /** Coil's klib names JetBrains' modules; without the change to it the call into ui-unit is an IrLinkageError. */
+    /** Coil's klib names JetBrains' modules; with those names unchanged the debug executable does not link. */
     @Test
     fun aLibraryBuiltOnJetBrainsKlibsRunsOnMacosNative() {
         Assumptions.assumeTrue(currentOS == OS.MacOS)

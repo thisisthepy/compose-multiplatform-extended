@@ -290,6 +290,27 @@ jobs:
           sleep 20
           kill "$pid"
 
+      # What an installed application does with the feed, without the SDK: Velopack's updater, which is in the
+      # bundle, builds the new package from the delta and replaces the application with it.
+      - name: An installed 1.0.0 becomes 1.1.0
+        if: runner.os == 'macOS'
+        working-directory: releases
+        run: |
+          work="$RUNNER_TEMP/update"
+          mkdir -p "$work/old"
+          old="$(ls "$PWD"/*-1.0.0-osx-full.nupkg)"
+          unzip -q "$old" -d "$work/old"
+          app="$work/hello.app"
+          ditto "$work/old/lib/app" "$app"
+          chmod +x "$app"/Contents/MacOS/*
+          version() { /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$app/Contents/Info.plist"; }
+          test "$(version)" = 1.0.0
+          update="$app/Contents/MacOS/UpdateMac"
+          "$update" patch --old "$old" --delta "$(ls "$PWD"/*-1.1.0-osx-delta.nupkg)" --output "$work/new.nupkg"
+          "$update" apply --silent --norestart --rootDir "$app" --packageDir "$work/packages" --log "$work/update.log" --package "$work/new.nupkg"
+          test "$(version)" = 1.1.0
+          codesign --verify --deep --strict --verbose=2 "$app"
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:

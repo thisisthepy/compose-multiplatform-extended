@@ -72,13 +72,13 @@ class ForkInternalModulesTest {
         assertFalse(replacedOnKlibPlatforms("runtime"))
     }
 
-    /** A klib is linked by module name, so only jar platforms take the fork's modules for JetBrains'. */
+    /** A klib is linked by module name: jar platforms, and Kotlin/Native, where the names are changed. */
     @Test
-    fun onlyJarPlatformsAreReplaced() {
+    fun jarPlatformsAndNativeAreReplaced() {
         assertTrue(replacesJetBrainsCompose(null))
         assertTrue(replacesJetBrainsCompose("jvm"))
         assertTrue(replacesJetBrainsCompose("androidJvm"))
-        assertFalse(replacesJetBrainsCompose("native"))
+        assertTrue(replacesJetBrainsCompose("native"))
         assertFalse(replacesJetBrainsCompose("wasm"))
         assertFalse(replacesJetBrainsCompose("js"))
         assertFalse(replacesJetBrainsCompose("common"))

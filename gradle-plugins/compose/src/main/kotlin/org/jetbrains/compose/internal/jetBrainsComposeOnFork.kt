@@ -76,20 +76,21 @@ internal fun forkPublishes(subgroup: String, module: String, forkVersion: String
 }
 
 // Read by name: the Kotlin plugin's attribute, whatever class loader its type comes from.
-private val kotlinPlatformType = Attribute.of("org.jetbrains.kotlin.platform.type", KotlinPlatformType::class.java)
+internal val kotlinPlatformType = Attribute.of("org.jetbrains.kotlin.platform.type", KotlinPlatformType::class.java)
 
 /**
  * Whether a configuration of this Kotlin platform (null when it names none, as a plain Java or a
  * detached configuration does) gets the fork's modules for JetBrains'.
  *
- * Only where the libraries are jars, but for [replacedOnKlibPlatforms]. A klib is linked against the modules it was compiled with
- * by their names, and the fork's klibs are named `org.thisisthepy.compose.*`: a library built
- * against JetBrains' klibs then fails at run time with an IrLinkageError ("No function found for
- * symbol") although the fork's klib has the function. So Kotlin/Native, Wasm, JS and the common
- * metadata keep what they ask for.
+ * Where the libraries are jars, and on Kotlin/Native. A klib is linked against the modules it was
+ * compiled with by their names, and the fork's klibs are named `org.thisisthepy.compose.*`: a
+ * library built against JetBrains' klibs fails at run time with an IrLinkageError ("No function
+ * found for symbol") although the fork's klib has the function. On Kotlin/Native the names in such
+ * a library are changed as it is resolved ([nameForkComposeInKlibs]). Wasm, JS and the common
+ * metadata keep what they ask for, but for [replacedOnKlibPlatforms].
  */
 internal fun replacesJetBrainsCompose(kotlinPlatform: String?): Boolean =
-    kotlinPlatform == null || kotlinPlatform == "jvm" || kotlinPlatform == "androidJvm"
+    kotlinPlatform == null || kotlinPlatform == "jvm" || kotlinPlatform == "androidJvm" || kotlinPlatform == "native"
 
 /**
  * Whether JetBrains' modules of [subgroup] are replaced where the libraries are klibs too.
@@ -136,6 +137,7 @@ private fun Project.replaceJetBrainsComposeOnce(version: String, material3Versio
     if (extra.has(RULE_INSTALLED)) return
     extra.set(RULE_INSTALLED, true)
     val forkGroup = ComposeBuildConfig.composeLibrariesGroup
+    nameForkComposeInKlibs(forkGroup, version)
     configurations.configureEach { configuration ->
         if (configuration.name == HOT_RELOAD_DEV_TOOLS_CONFIGURATION) return@configureEach
         configuration.resolutionStrategy.dependencySubstitution.all { substitution ->

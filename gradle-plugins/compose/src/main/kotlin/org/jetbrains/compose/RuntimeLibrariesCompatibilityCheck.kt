@@ -103,18 +103,6 @@ internal abstract class RuntimeLibrariesCompatibilityCheck : DefaultTask() {
             "org.jetbrains.compose.foundation:foundation" to "${ComposeBuildConfig.composeLibrariesGroup}.foundation:foundation",
             "org.jetbrains.compose.ui:ui" to "${ComposeBuildConfig.composeLibrariesGroup}.ui:ui",
         )
-        val skikoLibraryForCheck = "org.jetbrains.skiko:skiko"
-        const val skikoGroup = "org.jetbrains.skiko"
-        val skikoModulesForFork = setOf("skiko", "skiko-awt")
-
-
-        private val majorMinorRegex = """^(\d+)\.(\d+)""".toRegex()
-        fun majorMinorVersion(version: String): String {
-            val match = majorMinorRegex.find(version) ?: return version
-            val major = match.groupValues[1]
-            val minor = match.groupValues[2]
-            return "$major.$minor"
-        }
     }
 
     @get:Input
@@ -173,31 +161,14 @@ internal abstract class RuntimeLibrariesCompatibilityCheck : DefaultTask() {
         }
 
         val forkSkikoVersion = forkSkikoAwtJars.files.firstNotNullOfOrNull { skikoVersionOf(it) }
-        val skikoIncompatibleDependencyUsages = dependencies.filter { dependency ->
-            val requested = dependency.requested as? ModuleComponentSelector ?: return@filter false
-            val selected = dependency.selected.moduleVersion ?: return@filter false
-            if (requested.version.isBlank()) return@filter false
-            when {
-                "${requested.group}:${requested.module}" == skikoLibraryForCheck &&
-                    "${selected.group}:${selected.name}" == skikoLibraryForCheck ->
-                    majorMinorVersion(requested.version) != majorMinorVersion(selected.version)
-                // A request for skiko that this fork's skiko-awt answered (keepOneSkikoAwt): what
-                // runs is skiko at the version the fork's skiko-awt was built from, whatever the
-                // request said, so that is the version to compare (#78).
-                requested.group == skikoGroup && requested.module in skikoModulesForFork &&
-                    selected.group == forkSkikoAwtGroup -> {
-                    val upstream = forkSkikoVersion ?: return@filter false
-                    majorMinorVersion(requested.version) != majorMinorVersion(upstream)
-                }
-                else -> false
-            }
-        }
+        val skikoIncompatibleDependencyUsages = incompatibleSkikoUsages(dependencies, forkSkikoVersion)
         if (skikoIncompatibleDependencyUsages.isNotEmpty()) {
             logger.warn(
                 getSkikoMessage(
                     projectPath.get(),
                     configurationName.get(),
                     skikoIncompatibleDependencyUsages,
+                    skikoPlatformVersions(dependencies),
                     forkSkikoVersion,
                 )
             )
@@ -241,6 +212,7 @@ internal abstract class RuntimeLibrariesCompatibilityCheck : DefaultTask() {
         projectName: String,
         configurationName: String,
         dependencyUsages: List<ResolvedDependencyResult>,
+        platformVersions: Map<String, String>,
         forkSkikoVersion: String?,
     ): String = buildString {
         appendLine("w: Skiko dependencies' versions are incompatible.")
@@ -252,7 +224,7 @@ internal abstract class RuntimeLibrariesCompatibilityCheck : DefaultTask() {
             val answeredBy = if (selected?.group == forkSkikoAwtGroup) {
                 "${selected.group}:${selected.name}:${selected.version} (skiko ${forkSkikoVersion ?: "?"})"
             } else {
-                selected?.version
+                selected?.let { platformVersions[it.version] ?: it.version }
             }
             appendLine("    \\--- ${requested.toModuleString()} -> $answeredBy")
             appendLine()
@@ -285,5 +257,57 @@ internal abstract class RuntimeLibrariesCompatibilityCheck : DefaultTask() {
         is ModuleComponentSelector -> "$group:$module:$version"
         null -> "<unknown>"
         else -> displayName
+    }
+}
+
+private const val SKIKO_GROUP = "org.jetbrains.skiko"
+private const val SKIKO_ROOT = "skiko"
+private val skikoModulesForFork = setOf(SKIKO_ROOT, "skiko-awt")
+
+private val majorMinorRegex = """^(\d+)\.(\d+)""".toRegex()
+private fun majorMinorVersion(version: String): String {
+    val match = majorMinorRegex.find(version) ?: return version
+    return "${match.groupValues[1]}.${match.groupValues[2]}"
+}
+
+/**
+ * The version of the platform module (`skiko-wasm-js` and the like) that each resolved version of
+ * JetBrains' skiko root leads to.
+ *
+ * The two differ since 1.13.0-ext.1: the fork's Compose names the fork's own root,
+ * `org.thisisthepy.compose.skiko:skiko`, which sends every target but the desktop to JetBrains'
+ * platform module. A library that names JetBrains' root keeps that root at the version it asked
+ * for, and only the platform modules of the two roots meet and are resolved to one version.
+ */
+internal fun skikoPlatformVersions(dependencies: Collection<ResolvedDependencyResult>): Map<String, String> =
+    dependencies.mapNotNull { dependency ->
+        val root = dependency.from.moduleVersion ?: return@mapNotNull null
+        val platform = dependency.selected.moduleVersion ?: return@mapNotNull null
+        val leadsToPlatform = root.group == SKIKO_GROUP && root.name == SKIKO_ROOT &&
+            platform.group == SKIKO_GROUP && platform.name.startsWith("$SKIKO_ROOT-")
+        if (leadsToPlatform) root.version to platform.version else null
+    }.toMap()
+
+/** The requests for skiko that got another minor version of it than they asked for. */
+internal fun incompatibleSkikoUsages(
+    dependencies: Collection<ResolvedDependencyResult>,
+    forkSkikoVersion: String?,
+): List<ResolvedDependencyResult> {
+    val platformVersions = skikoPlatformVersions(dependencies)
+    return dependencies.filter { dependency ->
+        val requested = dependency.requested as? ModuleComponentSelector ?: return@filter false
+        val selected = dependency.selected.moduleVersion ?: return@filter false
+        if (requested.version.isBlank() || requested.group != SKIKO_GROUP) return@filter false
+        val runs = when {
+            requested.module == SKIKO_ROOT && selected.group == SKIKO_GROUP && selected.name == SKIKO_ROOT ->
+                platformVersions[selected.version] ?: selected.version
+            // A request for skiko that this fork's skiko-awt answered (keepOneSkikoAwt): what
+            // runs is skiko at the version the fork's skiko-awt was built from, whatever the
+            // request said, so that is the version to compare (#78).
+            requested.module in skikoModulesForFork && selected.group == forkSkikoAwtGroup ->
+                forkSkikoVersion ?: return@filter false
+            else -> return@filter false
+        }
+        majorMinorVersion(requested.version) != majorMinorVersion(runs)
     }
 }

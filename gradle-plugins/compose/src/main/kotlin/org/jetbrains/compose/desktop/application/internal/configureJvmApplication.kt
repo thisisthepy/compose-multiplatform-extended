@@ -14,6 +14,7 @@ import org.gradle.api.tasks.TaskProvider
 import org.gradle.jvm.tasks.Jar
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.compose.desktop.application.extended.configureBundleFormat
+import org.jetbrains.compose.desktop.application.extended.configureVelopack
 import org.jetbrains.compose.desktop.application.extended.isBundleFormat
 import org.jetbrains.compose.desktop.application.internal.validation.validatePackageVersions
 import org.jetbrains.compose.desktop.application.tasks.*
@@ -202,7 +203,7 @@ private fun JvmApplicationContext.configurePackagingTasks(
         }
 
         packageFormat
-    }
+    } + listOfNotNull(configureVelopack(createDistributable, commonTasks.unpackDefaultResources))
 
     val packageForCurrentOS = tasks.register<DefaultTask>(
         taskNameAction = "package",

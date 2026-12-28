@@ -227,6 +227,12 @@ internal object MacNativePackager : NativeOsPackager {
             }
         }
 
+        ctx.configureVelopack(
+            layoutTask = sign,
+            dir = create.flatMap { it.destinationDir }.zip(create.flatMap { it.packageName }) { dir, name -> dir.dir("$name.app") },
+            executable = null, icon = null, version = settings.packageVersion,
+        )?.let { packages += it }
+
         registerNativeRunTasks(ctx, create.flatMap { it.destinationDir }.zip(create.flatMap { it.packageName }) { dir, name ->
             dir.asFile.resolve("$name.app/Contents/MacOS/$name")
         })
@@ -304,6 +310,13 @@ internal object LinuxNativePackager : NativeOsPackager {
             windowsDir = null,
             windowsExecutable = null,
         )
+        ctx.configureVelopack(
+            layoutTask = appDir,
+            dir = appDir.flatMap { it.destinationDir }.zip(linuxName) { dir, name -> dir.dir("$name.AppDir/usr/bin") },
+            executable = linuxName,
+            icon = settings.iconFile.orElse(ctx.unpackDefaultResources.flatMap { it.resources.linuxIcon }),
+            version = settings.packageVersion,
+        )?.let { packages += it }
         if (TargetFormat.Deb in ctx.distributions.targetFormats) {
             packages += ctx.register<AbstractNativeLinuxDebTask>("packageDebNative") {
                 common()
@@ -377,6 +390,13 @@ internal object WindowsNativePackager : NativeOsPackager {
             windowsDir = appDir.flatMap { it.destinationDir }.zip(windowsName) { dir, name -> dir.dir(name) },
             windowsExecutable = windowsName.map { "$it.exe" },
         )
+        ctx.configureVelopack(
+            layoutTask = appDir,
+            dir = appDir.flatMap { it.destinationDir }.zip(windowsName) { dir, name -> dir.dir(name) },
+            executable = windowsName.map { "$it.exe" },
+            icon = settings.iconFile.orElse(ctx.unpackDefaultResources.flatMap { it.resources.windowsIcon }),
+            version = settings.packageVersion,
+        )?.let { packages += it }
         if (packages.isEmpty()) packages += appDir
         registerNativeRunTasks(ctx, appDir.flatMap { it.destinationDir }.zip(appDir.flatMap { it.packageName }) { dir, name ->
             dir.asFile.resolve("$name/$name.exe")

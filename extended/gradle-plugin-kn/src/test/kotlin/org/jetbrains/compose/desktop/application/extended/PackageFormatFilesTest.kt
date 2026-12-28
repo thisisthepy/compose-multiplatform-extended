@@ -44,6 +44,37 @@ class PackageFormatFilesTest {
 
     // endregion
 
+    // region the Flatpak repository
+
+    @Test
+    fun theFlatpakrefNamesTheApplicationTheRepositoryAndTheKey() {
+        val ref = FlatpakRepository.ref(
+            appId = "org.example.hello", title = "Hello", address = "https://example.org/flatpak/",
+            runtimeRepo = "https://dl.flathub.org/repo/flathub.flatpakrepo", homepage = null, publicKey = byteArrayOf(1, 2, 3),
+        )
+        assertEquals(
+            """
+            [Flatpak Ref]
+            Title=Hello
+            Name=org.example.hello
+            Branch=master
+            Url=https://example.org/flatpak/repo/
+            IsRuntime=false
+            RuntimeRepo=https://dl.flathub.org/repo/flathub.flatpakrepo
+            GPGKey=AQID
+
+            """.trimIndent(), ref
+        )
+    }
+
+    @Test
+    fun anUnsignedRepositoryNamesNoKeyAndAValueStaysOnOneLine() {
+        val repo = FlatpakRepository.repo(title = "Hello\nGPGKey=x", address = "https://example.org", homepage = "https://example.org/hello", publicKey = null)
+        assertEquals("[Flatpak Repo]\nTitle=Hello\\nGPGKey=x\nUrl=https://example.org/repo/\nHomepage=https://example.org/hello\n", repo)
+    }
+
+    // endregion
+
     // region checksum
 
     @Test

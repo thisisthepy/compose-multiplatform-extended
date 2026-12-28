@@ -1,8 +1,10 @@
 // The smallest Compose desktop application, packaged as the two store formats the extended
-// plugin adds: a Flatpak on Linux, an unsigned MSIX on Windows.
+// plugin adds (a Flatpak on Linux, an unsigned MSIX on Windows) and with Velopack for direct
+// distribution on every OS.
 // The extended-bundles workflow builds it. Run the task of your OS:
 //   ./gradlew packageFlatpak   (Linux)
 //   ./gradlew packageMsix      (Windows)
+//   ./gradlew packageVelopack  (any; needs the .NET SDK)
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {
@@ -22,10 +24,15 @@ compose.desktop.application {
     mainClass = "hello.MainKt"
     nativeDistributions {
         packageName = "hello-bundles"
-        packageVersion = "1.0.0"
+        packageVersion = providers.gradleProperty("appVersion").orNull ?: "1.0.0"
         description = "A window with a button that counts how many times it was pressed, packaged by the Compose Multiplatform Extended plugin."
         vendor = "Example"
         targetFormats(TargetFormat.Flatpak, TargetFormat.Msix)
+        // The workflow keeps the releases in a directory, so the second one gets a delta package.
+        velopack {
+            packId = "io.github.thisisthepy.HelloBundles"
+            directory = providers.environmentVariable("VELOPACK_RELEASES").orNull?.let(::File)
+        }
         linux {
             appCategory = "Utility"
             flatpak {
@@ -33,6 +40,12 @@ compose.desktop.application {
                 summary = "A window with a button"
                 developerName = "Example"
                 homepage = "https://github.com/thisisthepy/compose-multiplatform-extended"
+                // ./gradlew packageFlatpakRepository: the workflow serves the directory itself.
+                repository {
+                    url = "http://127.0.0.1:8765"
+                    gpgKey = providers.environmentVariable("FLATPAK_GPG_KEY").orNull
+                    gpgHome = providers.environmentVariable("FLATPAK_GPG_HOME").orNull?.let(::File)
+                }
             }
         }
         windows {

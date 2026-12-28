@@ -45,7 +45,8 @@ Names end in the build type and the target, for example `...ReleaseMacosArm64`.
 | `packageAppImageNative...` | Linux | `.AppImage` through `appimagetool` |
 | `packageDebNative...` | Linux | `.deb` through `dpkg-deb` (when `Deb` is listed) |
 | `packageRpmNative...` | Linux | `.rpm` through `rpmbuild` (when `Rpm` is listed) |
-| `packageExeNative...`, `packageMsiNative...` | Windows | first versions (a `.zip` of the folder, and an `.msi` through WiX 3), replaced by the Velopack outputs |
+| `packageExeNative...`, `packageMsiNative...` | Windows | first versions (a `.zip` of the folder, and an `.msi` through WiX 3) |
+| `packageVelopackNative...` | window app | with `velopack { }` in the distributions: `Setup.exe` and `.msi`, `.dmg` or `.AppImage`, and their update feed |
 | `createExecutableNative...` | command line | `<name>.kexe`, or `<name>.exe` on Windows |
 | `signExecutableNative...` | command line, macOS | keeps the linker's ad hoc signature while it verifies and signs ad hoc again when it does not; signs with the Developer ID identity when one is configured |
 | `notarizeExecutableNative...` | command line, macOS | optional: submits a zip of the `.kexe` (a bare file cannot be stapled); skips without credentials |

@@ -5,10 +5,12 @@
 
 package org.jetbrains.compose.desktop.application.dsl
 
+import org.gradle.api.Action
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.ProjectLayout
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.model.ObjectFactory
+import org.jetbrains.compose.desktop.application.extended.VelopackSettings
 import java.util.*
 import javax.inject.Inject
 
@@ -35,5 +37,13 @@ abstract class AbstractDistributions {
     var targetFormats: Set<TargetFormat> = EnumSet.noneOf(TargetFormat::class.java)
     open fun targetFormats(vararg formats: TargetFormat) {
         targetFormats = EnumSet.copyOf(formats.toList())
+    }
+
+    internal val velopack: VelopackSettings = VelopackSettings()
+
+    /** Adds `packageVelopack`: the packages for direct distribution, with the feed they update from. */
+    fun velopack(fn: Action<VelopackSettings>) {
+        velopack.enabled = true
+        fn.execute(velopack)
     }
 }

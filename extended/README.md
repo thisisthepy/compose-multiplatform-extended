@@ -67,7 +67,7 @@ dependencyResolutionManagement {
 }
 ```
 
-To use an unreleased build instead (today that includes `1.13.0-rc01-ext.2`), publish the core
+To use an unreleased build instead (today that includes `1.13.0-rc01-ext.3`), publish the core
 fork's Compose and then the plugin to your local Maven repository, put `mavenLocal()` first in
 both lists, and name the version you published (`1.13.0-rc01-ext.2-dev` here):
 
@@ -385,7 +385,7 @@ The plugin is published under this fork's own name, so that it can sit beside Je
 - plugin ID: `org.thisisthepy.compose` (marker
   `org.thisisthepy.compose:org.thisisthepy.compose.gradle.plugin`)
 - artifact: `org.thisisthepy.compose:compose-gradle-plugin`
-- version: `<upstream version>-ext.<N>`, `1.13.0-rc01-ext.2` by default (`gradle-plugins/gradle.properties`);
+- version: `<upstream version>-ext.<N>`, `1.13.0-rc01-ext.3` by default (`gradle-plugins/gradle.properties`);
   `-ext.<N>-dev` for a local build. The probes and samples use `1.13.0-rc01-ext.2-dev`.
 - do not use Compose `1.11.1-ext.1` or `1.11.1-ext.2` from Maven Central: their POMs lack the
   marker that makes Gradle read the module metadata, so the libraries resolve to nothing and the
@@ -394,7 +394,7 @@ The plugin is published under this fork's own name, so that it can sit beside Je
   The samples here and their workflows use `1.13.0-rc01-ext.2` from Maven Central.
 - the aliases (`compose.desktop.currentOs`, `compose.foundation`, `compose.material3` and the rest)
   resolve to compose-multiplatform-core-extended's `org.thisisthepy.compose.*` libraries at
-  `-Pcompose.version` and `-Pcompose.material3.version` (`1.13.0-rc01-ext.2`).
+  `-Pcompose.version` and `-Pcompose.material3.version` (`1.13.0-rc01-ext.3`, which is in local Maven repositories only).
   `compose("org.jetbrains.compose.ui:ui")` is turned into the fork's
   coordinate too.
 - a library built against JetBrains' Compose (JetBrains' lifecycle and navigation, and most
